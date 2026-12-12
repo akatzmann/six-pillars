@@ -39,7 +39,7 @@ Integrate https://github.com/akatzmann/six-pillars into this project.
 
 *No manual `bd init` or `openspec init` needed:* on Turn 1, **Rule 6 of [`AGENTS.md`](AGENTS.md)** runs the idempotent bootstrap automatically without overwriting existing files, and `openwiki/` seeds lazily as you touch modules.
 
-**See it live in a real repo:** Inspect [`akatzmann/ai-sentinel`](https://github.com/akatzmann/ai-sentinel) (6 archived OpenSpec cycles, 49 commits, `openwiki/` ADRs & caveats) or click through its **[Interactive OpenWiki Knowledge Graph](https://akatzmann.github.io/ai-sentinel/)**.
+**See it live in a real repo:** Inspect [`akatzmann/ai-sentinel`](https://github.com/akatzmann/ai-sentinel) (6 archived OpenSpec cycles, 49 commits, `openwiki/` ADRs & caveats), explore its **[Interactive Architecture Map](https://akatzmann.github.io/ai-sentinel/)**, or browse the live **[OpenWiki Force-Graph & Reader](https://akatzmann.github.io/ai-sentinel/wiki/)**.
 
 <details>
 <summary><strong>Manual setup &amp; CLI prerequisites (<code>openspec</code> + <code>bd</code>)</strong></summary>
