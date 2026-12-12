@@ -23,9 +23,9 @@
 
 Modern coding agents write code fast and accumulate architectural drift, forgotten constraints, and context rot just as fast. **Six Pillars** separates every repo into a durable **Control Plane** on `main` (specs, task dependency DAG, institutional memory) and an isolated **Execution Sandbox** in git worktrees (micro-plan + TDD + PII-gated commits), anchored by a 7-step anti-bloat ladder.
 
-| **24 repos · 207 archived changes** | **75+ changes · ~1.5x test-to-code** | **0 extra workflow ceremony** |
+| **24 repos · 207 changes** | **75+ changes · ~1.5x tests** | **5 standard commands** |
 | :---: | :---: | :---: |
-| Shipped end-to-end with this exact scaffold | Long-lived repos with `<= 300` LOC reviewable diffs | Keeps standard OpenSpec `/opsx-*` commands |
+| Archived end-to-end with this scaffold | Long-lived repos, `<= 300` LOC diffs | Standard OpenSpec workflow, zero ceremony |
 
 ---
 
@@ -125,14 +125,14 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 
 ```text
 .
-├── AGENTS.md                       # Canonical engineering constitution & Ponytail 7-step ladder
-├── LICENSE                         # Apache-2.0 license
-├── NOTICE                          # Third-party MIT attribution & derivative notices
-├── openspec/                       # Spec-driven change scaffold (config.yaml, specs/, changes/)
-├── openwiki/                       # OKF v0.2 encyclopedia charter (INSTRUCTIONS.md, index.md)
+├── AGENTS.md                 # Engineering constitution & Ponytail ladder
+├── LICENSE                   # Apache-2.0 license
+├── NOTICE                    # Third-party MIT attribution & notices
+├── openspec/                 # Spec-driven scaffold (config.yaml, specs/)
+├── openwiki/                 # OKF v0.2 wiki charter (INSTRUCTIONS.md)
 └── .agents/
-    ├── rules/AGENTS.md             # Symlink -> ../../AGENTS.md for toolchains scanning .agents/rules/
-    └── skills/                     # 14 portable Agent Skills + zero-dependency wiki_scout.py
+    ├── rules/AGENTS.md       # Symlink -> ../../AGENTS.md
+    └── skills/               # 14 Agent Skills + stdlib wiki_scout.py
 ```
 
 <details>
