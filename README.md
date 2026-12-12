@@ -9,7 +9,7 @@
 **Stop vibe-coding Jenga towers. An anti-entropy GitHub template for AI coding agents.**
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Release](https://img.shields.io/badge/Release-v1.0.0-0f172a.svg)](https://github.com/akatzmann/six-pillars/releases)
+[![Release](https://img.shields.io/github/v/release/akatzmann/six-pillars?label=Release&color=0f172a)](https://github.com/akatzmann/six-pillars/releases)
 [![Standard](https://img.shields.io/badge/Standard-AGENTS.md%20%2B%2014%20Skills-2563eb.svg)](AGENTS.md)
 [![Interactive Deck](https://img.shields.io/badge/Walkthrough-6--Act%20Visual%20Deck-0d9488.svg)](https://akatzmann.github.io/six-pillars/)
 
@@ -23,9 +23,7 @@
 
 Modern coding agents write code fast and accumulate architectural drift, forgotten constraints, and context rot just as fast. **Six Pillars** separates every repo into a durable **Control Plane** on `main` (specs, task dependency DAG, institutional memory) and an isolated **Execution Sandbox** in git worktrees (micro-plan + TDD + PII-gated commits), anchored by a 7-step anti-bloat ladder.
 
-| **24 repos · 207 changes** | **75+ changes · ~1.5x tests** | **5 standard commands** |
-| :---: | :---: | :---: |
-| Archived end-to-end with this scaffold | Long-lived repos, `<= 300` LOC diffs | Standard OpenSpec workflow, zero ceremony |
+*In daily use across long-lived personal repositories and professional multi-team engineering environments.*
 
 ---
 
