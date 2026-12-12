@@ -15,7 +15,7 @@
 
 **Native compatibility:** Antigravity · Claude Code (`v2.1.277+`) · Cursor · Codex · GitHub Copilot · Zed · Aider
 
-**[2-Minute Quick Start](#quick-start)** · **[Launch 6-Act Interactive Deck](https://akatzmann.github.io/six-pillars/)** · **[Architecture](#architecture)**
+**[Quick Start](#quick-start)** · **[Launch 6-Act Interactive Deck](https://akatzmann.github.io/six-pillars/)** · **[Under the Hood](#under-the-hood-two-plane-architecture)**
 
 </div>
 
@@ -31,66 +31,50 @@ Modern coding agents write code fast and accumulate architectural drift, forgott
 
 ## Quick Start
 
-### 1. Install the two lightweight CLIs (`openspec` + `bd`)
+**New project:** Click **"Use this template"** on GitHub, clone, and run `/opsx-explore <your first feature>`.
 
-```bash
-# macOS / Linux (Homebrew)
-brew install openspec beads
+**Existing project:** Paste one line into your coding agent:
 
-# Or via npm (Node.js 22+)
-npm install -g @fission-ai/openspec@latest @beads/bd
+```text
+Integrate https://github.com/akatzmann/six-pillars into this project.
 ```
 
-<details>
-<summary>Standalone curl installers (no Homebrew / no Node) &amp; optional tools</summary>
+*No manual `bd init` or `openspec init` needed:* on Turn 1, **Rule 6 of [`AGENTS.md`](AGENTS.md)** runs the idempotent bootstrap automatically without overwriting existing files, and `openwiki/` seeds lazily as you touch modules.
 
-- **OpenSpec standalone binary:** `curl -fsSL https://openspec.dev/cli/install.sh | sh` (Windows PowerShell: `irm https://openspec.dev/cli/install.ps1 | iex`)
-- **Beads (`bd`) standalone installer:** `curl -fsSL https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh | bash`
-- **Already standard:** `git` and `python3` (powers the bundled zero-dependency [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py)).
-- **Optional:** [`openwiki`](https://github.com/langchain-ai/openwiki) CLI (interactive graph visualizer; agents query `openwiki/` via `wiki_scout.py` without it) and [`gh`](https://cli.github.com/) (only needed for [`git-release`](.agents/skills/git-release/SKILL.md)).
+<details>
+<summary><strong>Manual setup &amp; CLI prerequisites (<code>openspec</code> + <code>bd</code>)</strong></summary>
+
+1. **Install the two CLIs** (`git` and `python3` are standard; `openwiki` CLI and `gh` are optional because bundled stdlib [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py) works out of the box):
+   ```bash
+   # macOS / Linux (Homebrew)
+   brew install openspec beads
+
+   # Or via npm (Node.js 22+)
+   npm install -g @fission-ai/openspec@latest @beads/bd
+   ```
+   - **Standalone installers (no Homebrew / no Node):**
+     - OpenSpec: `curl -fsSL https://openspec.dev/cli/install.sh | sh` (PowerShell: `irm https://openspec.dev/cli/install.ps1 | iex`)
+     - Beads (`bd`): `curl -fsSL https://raw.githubusercontent.com/gastownhall/beads/main/scripts/install.sh | bash`
+
+2. **Safe brownfield copy (non-clobbering, zero upfront migration):**
+   ```bash
+   git clone --depth 1 https://github.com/akatzmann/six-pillars.git .six-pillars-tmp
+   cp -Rn .six-pillars-tmp/.agents .six-pillars-tmp/openwiki .
+   [ -f AGENTS.md ] && echo "AGENTS.md exists - merge .six-pillars-tmp/AGENTS.md manually" || cp .six-pillars-tmp/AGENTS.md .
+   rm -rf .six-pillars-tmp
+   ```
+   Then start directly on your next feature or bugfix with `/opsx-explore <task>` - never document a legacy codebase upfront.
 
 </details>
 
-### 2. Start in a new or existing repo (zero manual init)
-
-> **No manual `bd init` or `openspec init` needed:** On Turn 1, **Rule 6 of [`AGENTS.md`](AGENTS.md)** automatically runs the idempotent bootstrap (`git init`, `openspec init`, `bd init`, `.gitignore` rules) without overwriting existing files and commits only the control-plane scaffold.
-
-**Option A - New Project (Greenfield)**
-1. Click **"Use this template"** on GitHub and clone your new repo.
-2. Replace this `README.md` with your project's README (keep `AGENTS.md`, `.agents/`, `openspec/`, and `openwiki/`).
-3. Open your coding agent and send your first prompt:
-   ```text
-   /opsx-explore I want to build <your first feature>. Review constraints and propose the simplest design.
-   ```
-
-**Option B - Existing Project (Brownfield, zero upfront migration)**
-- **Fastest (let your coding agent install it):**
-  ```text
-  Fetch AGENTS.md, .agents/, and openwiki/ from https://github.com/akatzmann/six-pillars into this repo root without overwriting any existing AGENTS.md, then run the Rule 6 bootstrap.
-  ```
-- **Or via terminal (safe, non-clobbering):**
-  ```bash
-  git clone --depth 1 https://github.com/akatzmann/six-pillars.git .six-pillars-tmp
-  cp -Rn .six-pillars-tmp/.agents .six-pillars-tmp/openwiki .
-  [ -f AGENTS.md ] && echo "AGENTS.md exists - merge .six-pillars-tmp/AGENTS.md manually" || cp .six-pillars-tmp/AGENTS.md .
-  rm -rf .six-pillars-tmp
-  ```
-- Open your agent directly on your **next real feature or bugfix** (`/opsx-explore We need to change <module>. Map the existing boundary first.`). Seed `openwiki/` lazily as you touch modules - never try to document a legacy codebase upfront.
-
-### 3. Drive every feature with the same 5 commands
-
-- `/opsx-explore` - read-only thinking partner grounded in OpenWiki + the Ponytail ladder
-- `/opsx-propose` - delta specs, design doc, and Beads `epic -> feature -> task` DAG
-- `/opsx-apply` - dispatches ready topics into isolated Superpowers TDD worktrees
-- `/opsx-verify` - spec coverage, invariants, caveats, and Ponytail audit
-- `/opsx-archive` - syncs specs, closes the Beads epic, updates OpenWiki, archives the change
-
 ---
 
-## Architecture
+## Workflow
+
+Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> propose -> apply -> verify -> archive`) while Six Pillars runs the guardrails underneath:
 
 <p align="center">
-  <img src="https://akatzmann.github.io/six-pillars/architecture.svg" alt="Six Pillars Architecture: Control Plane on main, isolated TDD Execution Sandbox in git worktrees, and Ponytail 7-Step Anti-Bloat Gate" width="900">
+  <img src="https://akatzmann.github.io/six-pillars/workflow.svg" alt="Same 5-Command SDD Workflow: /opsx-explore, /opsx-propose, /opsx-apply, /opsx-verify, /opsx-archive with Six Pillars automated underneath" width="900">
 </p>
 
 <details>
@@ -100,7 +84,7 @@ npm install -g @fission-ai/openspec@latest @beads/bd
    - Agent queries `openwiki/` via `wiki_scout.py`, applies the Ponytail ladder (reuses the existing JWT validator instead of adding a new auth library), writes delta specs + `design.md`, and creates a Beads graph (`epic` -> `feature` -> atomic leaf `task` `bd-a4c.1`).
 2. **Dispatch into Isolated Worktree (`.worktrees/bd-a4c-refresh-expiry/`):**
    - `/opsx-apply` queries `bd ready --parent <epic-id> --exclude-type=epic,feature` and hands the ready topic to Superpowers.
-   - Inside the worktree: failing boundary test first (Red) -> minimal implementation (Green) -> two-stage review -> PII-audited commit:
+   - Inside the worktree: failing boundary test first (Red) -> minimal implementation (Green) -> two-stage review -> PII-gated commit:
    ```text
    [AI] fix(auth): reject expired refresh tokens before rotation [bd-a4c.1]
 
@@ -126,6 +110,14 @@ npm install -g @fission-ai/openspec@latest @beads/bd
 | Architectural invariants, edge cases, and subtle caveats must stay intact across months of iteration. | Speed of the first throwaway draft matters more than long-term maintainability. |
 
 - **Honest cost:** Expect **modest extra token and latency overhead** (roughly 20-30% for exploration, spec checks, worktree TDD, and OpenWiki sync). In exchange, you get small reviewable diffs, high test coverage, and a repository that gets easier for agents to navigate as it grows instead of decaying into a Jenga tower.
+
+---
+
+## Under the Hood: Two-Plane Architecture
+
+<p align="center">
+  <img src="https://akatzmann.github.io/six-pillars/architecture.svg" alt="Six Pillars Architecture: Control Plane on main, isolated TDD Execution Sandbox in git worktrees, and Ponytail 7-Step Anti-Bloat Gate" width="900">
+</p>
 
 ---
 
