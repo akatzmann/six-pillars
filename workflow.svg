@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 244" width="960" height="244" role="img" aria-labelledby="wtitle wdesc">
+  <title id="wtitle">Six Pillars 5-Command SDD Workflow</title>
+  <desc id="wdesc">Standard five-command OpenSpec workflow (explore, propose, apply, verify, archive) with Six Pillars automation running underneath each step.</desc>
+
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .hdr-title { font-size: 16px; font-weight: 700; fill: #0f172a; letter-spacing: -0.015em; }
+      .hdr-sub { font-size: 11px; font-weight: 500; fill: #475569; }
+      .cmd { font-size: 12.5px; font-weight: 700; fill: #1e40af; }
+      .step-num { font-size: 9.5px; font-weight: 700; fill: #2563eb; }
+      .lane-lbl { font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; fill: #475569; }
+      .sub-title { font-size: 11.5px; font-weight: 700; fill: #0f172a; }
+      .sub-body { font-size: 10.5px; font-weight: 400; fill: #475569; }
+    </style>
+
+    <marker id="w-arrow-cobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2563eb"/>
+    </marker>
+    <marker id="w-arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Paper Canvas -->
+  <rect x="1" y="1" width="958" height="242" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="33" class="sans hdr-title">Same 5-Command SDD Workflow</text>
+  <text x="932" y="33" class="sans hdr-sub" text-anchor="end">Standard OpenSpec on top · Six Pillars runs automatically underneath</text>
+
+  <!-- =================================================================== -->
+  <!-- TOP LANE: 5 Standard OpenSpec Commands (y=54..102)                  -->
+  <!-- =================================================================== -->
+  <g id="top-commands">
+    <!-- Step 1: /opsx-explore (x=28..188, cx=108) -->
+    <rect x="28" y="54" width="160" height="46" rx="9" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.4"/>
+    <text x="108" y="70" class="mono step-num" text-anchor="middle">STEP 1</text>
+    <text x="108" y="88" class="mono cmd" text-anchor="middle">/opsx-explore</text>
+
+    <line x1="188" y1="77" x2="210" y2="77" stroke="#2563eb" stroke-width="1.8" marker-end="url(#w-arrow-cobalt)"/>
+
+    <!-- Step 2: /opsx-propose (x=214..374, cx=294) -->
+    <rect x="214" y="54" width="160" height="46" rx="9" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.4"/>
+    <text x="294" y="70" class="mono step-num" text-anchor="middle">STEP 2</text>
+    <text x="294" y="88" class="mono cmd" text-anchor="middle">/opsx-propose</text>
+
+    <line x1="374" y1="77" x2="396" y2="77" stroke="#2563eb" stroke-width="1.8" marker-end="url(#w-arrow-cobalt)"/>
+
+    <!-- Step 3: /opsx-apply (x=400..560, cx=480) -->
+    <rect x="400" y="54" width="160" height="46" rx="9" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+    <text x="480" y="70" class="mono step-num" text-anchor="middle">STEP 3</text>
+    <text x="480" y="88" class="mono cmd" text-anchor="middle">/opsx-apply</text>
+
+    <line x1="560" y1="77" x2="582" y2="77" stroke="#2563eb" stroke-width="1.8" marker-end="url(#w-arrow-cobalt)"/>
+
+    <!-- Step 4: /opsx-verify (x=586..746, cx=666) -->
+    <rect x="586" y="54" width="160" height="46" rx="9" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.4"/>
+    <text x="666" y="70" class="mono step-num" text-anchor="middle">STEP 4</text>
+    <text x="666" y="88" class="mono cmd" text-anchor="middle">/opsx-verify</text>
+
+    <line x1="746" y1="77" x2="768" y2="77" stroke="#2563eb" stroke-width="1.8" marker-end="url(#w-arrow-cobalt)"/>
+
+    <!-- Step 5: /opsx-archive (x=772..932, cx=852) -->
+    <rect x="772" y="54" width="160" height="46" rx="9" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.4"/>
+    <text x="852" y="70" class="mono step-num" text-anchor="middle">STEP 5</text>
+    <text x="852" y="88" class="mono cmd" text-anchor="middle">/opsx-archive</text>
+  </g>
+
+  <!-- =================================================================== -->
+  <!-- BOTTOM LANE: Six Pillars Automated Underneath (y=128..224)          -->
+  <!-- =================================================================== -->
+  <g id="bottom-automation">
+    <rect x="18" y="128" width="924" height="98" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.2"/>
+
+    <!-- Subtle centered band eyebrow -->
+    <rect x="352" y="118" width="256" height="20" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="480" y="131.5" class="sans lane-lbl" text-anchor="middle">AUTOMATED UNDERNEATH BY SIX PILLARS</text>
+
+    <!-- Vertical dashed drop connectors from top commands into bottom cards -->
+    <line x1="108" y1="100" x2="108" y2="152" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#w-arrow-slate)"/>
+    <line x1="294" y1="100" x2="294" y2="152" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#w-arrow-slate)"/>
+    <line x1="480" y1="100" x2="480" y2="117" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="3 3"/>
+    <line x1="480" y1="138" x2="480" y2="152" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#w-arrow-slate)"/>
+    <line x1="666" y1="100" x2="666" y2="152" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#w-arrow-slate)"/>
+    <line x1="852" y1="100" x2="852" y2="152" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#w-arrow-slate)"/>
+
+    <!-- Sub-card 1 -->
+    <rect x="28" y="156" width="160" height="56" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="108" y="179" class="sans sub-title" text-anchor="middle">Read OpenWiki</text>
+    <text x="108" y="197" class="sans sub-body" text-anchor="middle">Ponytail · read-only</text>
+
+    <!-- Sub-card 2 -->
+    <rect x="214" y="156" width="160" height="56" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="294" y="179" class="sans sub-title" text-anchor="middle">Delta Specs + Beads</text>
+    <text x="294" y="197" class="sans sub-body" text-anchor="middle">Epic -&gt; task DAG</text>
+
+    <!-- Sub-card 3 -->
+    <rect x="400" y="156" width="160" height="56" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2"/>
+    <text x="480" y="179" class="sans sub-title" text-anchor="middle">Worktree TDD Loop</text>
+    <text x="480" y="197" class="sans sub-body" text-anchor="middle">2x review · PII/secret gate</text>
+
+    <!-- Sub-card 4 -->
+    <rect x="586" y="156" width="160" height="56" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="666" y="179" class="sans sub-title" text-anchor="middle">Compliance Audit</text>
+    <text x="666" y="197" class="sans sub-body" text-anchor="middle">Specs, tests &amp; Ponytail</text>
+
+    <!-- Sub-card 5 -->
+    <rect x="772" y="156" width="160" height="56" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.1"/>
+    <text x="852" y="179" class="sans sub-title" text-anchor="middle">Sync &amp; Close Loop</text>
+    <text x="852" y="197" class="sans sub-body" text-anchor="middle">Close Epic · OpenWiki</text>
+  </g>
+</svg>
