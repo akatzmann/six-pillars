@@ -4,9 +4,15 @@
 
 **Stop vibe-coding Jenga towers. An anti-entropy GitHub template for AI coding agents.**
 
-> **Interactive Walkthrough:** [Launch the 6-Act Visual Deck](https://akatzmann.github.io/six-pillars/)
+> **Interactive Walkthrough:** [Launch the 6-Act Visual Deck](https://akatzmann.github.io/six-pillars/) | **Launch Article:** [Read the Architecture Deep Dive](https://www.linkedin.com/pulse/stop-vibe-coding-jenga-towers-how-make-coding-agents-get-katzmann-m2btf/) | **Field Discussion:** [Practitioner Thread](https://www.linkedin.com/feed/update/urn:li:ugcPost:7536212647504060418/)
 
 Modern coding agents are fast at writing code and equally fast at accumulating architectural drift, forgotten constraints, and context rot across sessions. **Six Pillars** separates your repository into a durable **Control Plane** (specs, task dependency graphs, and institutional memory) and an isolated **Execution Sandbox** (git worktrees + TDD), gated by a 7-step anti-bloat decision ladder.
+
+### Battle-Tested in Production
+
+- **24 repositories / 207 archived OpenSpec changes** shipped end-to-end with this exact scaffold.
+- **Built for multi-month repos, not one-shot demos:** sustained `75+` archived changes at a `~1.5x` test-to-code ratio on long-lived systems while keeping diffs reviewable (`<= 300` LOC per subtask) and architecture coherent across sessions.
+- **Zero extra IC ceremony:** if you already use OpenSpec, you keep the exact same five commands (`/opsx-explore` through `/opsx-archive`) while worktree isolation, TDD, Beads tracking, and OpenWiki sync run underneath.
 
 ---
 
@@ -47,39 +53,101 @@ flowchart LR
 | **E) Git-Commit** | Diff clustering, conventional `[AI]` commit messages, `Verified:` trailers, and PII/secret/absolute-path gate | Cross-Cutting | [`.agents/skills/git-commit/SKILL.md`](.agents/skills/git-commit/SKILL.md) |
 | **F) OpenWiki** | General project encyclopedia (domain knowledge, architecture, ADRs, caveats, runbooks) with OKF v0.2 provenance | Control Plane | `openwiki/` (`openwiki` CLI + [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py)) |
 
+<details>
+<summary><strong>What one real cycle looks like (concrete artifact trace)</strong></summary>
+
+1. **Explore & Propose (`openspec/changes/fix-refresh-expiry/`):**
+   - Agent reads `openwiki/` via `wiki_scout.py`, applies the Ponytail ladder (reuses existing JWT validator instead of adding a new auth library), writes delta specs + `design.md`, and creates a Beads graph (`epic` -> `feature` -> atomic leaf `task` `bd-a4c.1`).
+2. **Dispatch into Isolated Worktree (`.worktrees/bd-a4c-refresh-expiry/`):**
+   - `/opsx-apply` queries `bd ready --parent <epic-id> --exclude-type=epic,feature` and hands the ready topic to Superpowers.
+   - Inside the worktree: failing boundary test first (Red) -> minimal implementation (Green) -> spec & code-quality review -> PII-audited commit:
+   ```text
+   [AI] fix(auth): reject expired refresh tokens before rotation [bd-a4c.1]
+
+   * auth:
+     - src/auth/tokens.py: reject refresh tokens past exp with 401
+   * tests:
+     - tests/test_tokens.py: cover expiry boundary and 30s clock-skew leeway
+
+   Verified: unit
+   ```
+3. **Verify & Archive (`/opsx-verify` -> `/opsx-archive`):**
+   - Merges the worktree back to `main`, deletes the worktree, syncs the delta spec into `openspec/specs/`, closes the Beads epic, and records a dated caveat in `openwiki/caveats/auth-clock-skew.md` explaining *why* the 30s leeway exists so future agent sessions never break it during a refactor.
+
+</details>
+
+---
+
+## Trade-Offs & When NOT to Use This
+
+| Use Six Pillars when... | Skip Six Pillars when... |
+| :--- | :--- |
+| Your repo will survive **5+ agent sessions**, multiple features, or multiple engineers/agents. | You are building a throwaway script, one-shot prototype, or `< 500` LOC utility that fits in one context window. |
+| Architectural invariants, edge cases, and subtle caveats must stay intact across months of iteration. | Speed of the first throwaway draft matters more than long-term maintainability. |
+
+- **Honest cost:** Expect **modest extra token and latency overhead** (roughly 20-30% for exploration, spec checks, worktree TDD, and OpenWiki sync). In exchange, you get small reviewable diffs, high test coverage, and a repository that gets easier for agents to navigate as it grows instead of decaying into a Jenga tower.
+
 ---
 
 ## Prerequisites
 
-Install the lightweight CLIs used by the workflow skills:
+Install the two lightweight CLIs used by the workflow skills (`git` and `python3` are standard):
 
-| Tool | Purpose | Upstream |
-| :--- | :--- | :--- |
-| **Git** | Worktree isolation and version control | [git-scm.com](https://git-scm.com/) |
-| **OpenSpec (`openspec`)** | Spec validation and change lifecycle | [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) |
-| **Beads (`bd`)** | Dependency-tracked issue hierarchy | [steveyegge/beads](https://github.com/steveyegge/beads) |
-| **OpenWiki (`openwiki`)** | Project encyclopedia & graph visualizer *(optional if using `wiki_scout.py` + agent skills directly)* | [langchain-ai/openwiki](https://github.com/langchain-ai/openwiki) |
-| **Python 3** | Zero-dependency stdlib runner for [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py) | [python.org](https://www.python.org/) |
-| **GitHub CLI (`gh`)** | Optional; only required for [`git-release`](.agents/skills/git-release/SKILL.md) | [cli.github.com](https://cli.github.com/) |
+```bash
+# macOS / Linux (Homebrew)
+brew install openspec beads
+
+# Or via npm (Node.js 22+)
+npm install -g @fission-ai/openspec@latest @beads/bd
+```
+
+| Tool | Purpose | Required? | Upstream |
+| :--- | :--- | :--- | :--- |
+| **Git** | Worktree isolation and version control | Yes | [git-scm.com](https://git-scm.com/) |
+| **Python 3** | Zero-dependency stdlib runner for [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py) | Yes | [python.org](https://www.python.org/) |
+| **OpenSpec (`openspec`)** | Spec validation and change lifecycle | Yes | [Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec) |
+| **Beads (`bd`)** | Dependency-tracked issue hierarchy | Yes | [steveyegge/beads](https://github.com/steveyegge/beads) |
+| **OpenWiki (`openwiki`)** | Interactive graph visualizer *(agents use bundled `wiki_scout.py` directly)* | Optional | [langchain-ai/openwiki](https://github.com/langchain-ai/openwiki) |
+| **GitHub CLI (`gh`)** | Automated releases via [`git-release`](.agents/skills/git-release/SKILL.md) | Optional | [cli.github.com](https://cli.github.com/) |
 
 ---
 
 ## Quick Start
 
-1. **Create your repo:** Click **"Use this template"** on GitHub and clone your new repository.
-2. **Run Day-Zero Bootstrap** (or let your coding agent run Rule 6 of [`AGENTS.md`](AGENTS.md) automatically on its first turn):
-   ```bash
-   [ -d .git ] || git init
-   [ -f openspec/config.yaml ] || openspec init --tools none --no-animation
-   bd init --init-if-missing --prefix bd --non-interactive --skip-agents --skip-hooks
+> **No manual `bd init` or `openspec init` required:** On Turn 1, **Rule 6 of [`AGENTS.md`](AGENTS.md)** automatically detects a fresh workspace (missing `.beads/` or `openspec/config.yaml`), runs the idempotent bootstrap without overwriting existing files, updates `.gitignore`, and commits only the control-plane scaffold paths.
+
+### Option A: New Project (Greenfield)
+
+1. Click **"Use this template"** on GitHub and clone your new repository.
+2. Replace this `README.md` with your project's own README (keep `AGENTS.md`, `.agents/`, `openspec/`, and `openwiki/`).
+3. Open your coding agent and send your first prompt:
+   ```text
+   /opsx-explore I want to build <your first feature>. Review constraints and propose the simplest design.
    ```
-3. **Replace this `README.md`** with your project's own README while keeping `AGENTS.md`, `.agents/`, `openspec/`, and `openwiki/`.
-4. **Drive every feature through the lifecycle:**
-   - `/opsx-explore` (read-only thinking partner grounded in OpenWiki + Ponytail ladder)
-   - `/opsx-propose` (delta specs, design doc, and Beads `epic -> feature -> task` graph)
-   - `/opsx-apply` (dispatches ready topics into isolated Superpowers TDD worktrees)
-   - `/opsx-verify` (spec coverage, invariants, caveats, and Ponytail audit)
-   - `/opsx-archive` (syncs specs, closes Beads epic, updates OpenWiki, archives change)
+
+### Option B: Existing Project (Brownfield - Zero Upfront Migration)
+
+You do **not** need to migrate or document a legacy codebase upfront. Adopt incrementally on the very next change you ship:
+
+1. Copy only the control-plane files into your existing repository root:
+   ```bash
+   git clone --depth 1 https://github.com/akatzmann/six-pillars.git .six-pillars-tmp
+   cp -R .six-pillars-tmp/AGENTS.md .six-pillars-tmp/.agents .six-pillars-tmp/openwiki .
+   rm -rf .six-pillars-tmp
+   ```
+2. Open your coding agent and start with your next real task:
+   ```text
+   /opsx-explore We need to change <module or behavior>. Map the existing code boundary first.
+   ```
+3. Let Rule 6 run the non-destructive bootstrap automatically, and **seed `openwiki/` lazily** (one module boundary, ADR, or caveat at a time as you touch that area of the codebase).
+
+### Core Lifecycle (Same 5 Commands for Both)
+
+- `/opsx-explore` - read-only thinking partner grounded in OpenWiki + the Ponytail ladder
+- `/opsx-propose` - delta specs, design doc, and Beads `epic -> feature -> task` graph
+- `/opsx-apply` - dispatches ready topics into isolated Superpowers TDD worktrees
+- `/opsx-verify` - spec coverage, invariants, caveats, and Ponytail audit
+- `/opsx-archive` - syncs specs, closes the Beads epic, updates OpenWiki, archives the change
 
 ---
 
@@ -119,7 +187,7 @@ This template uses the open **`AGENTS.md`** + **`.agents/skills/`** standard so 
 
 ## License & Upstream Lineage
 
-Licensed under **[Apache-2.0](LICENSE)** by [@akatzmann](https://github.com/akatzmann). See [`NOTICE`](NOTICE) for full third-party acknowledgments and derivative-work notices:
+Licensed under **[Apache-2.0](LICENSE)** by [@akatzmann](https://github.com/akatzmann). Field reports, brownfield tips, and workflow improvements are welcome via [GitHub Issues](https://github.com/akatzmann/six-pillars/issues). See [`NOTICE`](NOTICE) for full third-party acknowledgments and derivative-work notices:
 
 - **Superpowers** by Jesse Vincent ([obra/superpowers](https://github.com/obra/superpowers), MIT)
 - **OpenSpec** ([Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec), MIT)
