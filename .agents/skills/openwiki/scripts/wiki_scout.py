@@ -24,6 +24,7 @@ from urllib.parse import unquote
 EXCLUDED_FILES = frozenset({"INSTRUCTIONS.md", "log.md"})
 VALID_STATUSES = frozenset({"draft", "stable", "deprecated"})
 IGNORED_ERRNOS = frozenset({errno.EACCES, errno.ENOENT, errno.EPERM})
+SECTION_INDEX_SCORE_FACTOR = 0.25
 
 _FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 _INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
@@ -586,6 +587,133 @@ def _evaluate_staleness(
     return True, "; ".join(reasons)
 
 
+def _batch_git_last_commit_utc(
+    project_root: Path, rel_resources: List[str] | set[str]
+) -> Dict[str, Optional[datetime]]:
+    """Fetch newest commit timestamps for multiple repo-relative paths in one git log call."""
+    sorted_paths = sorted({p for p in rel_resources if p})
+    if not sorted_paths:
+        return {}
+
+    result: Dict[str, Optional[datetime]] = {p: None for p in sorted_paths}
+    remaining = set(sorted_paths)
+    env = {
+        **os.environ,
+        "GIT_CEILING_DIRECTORIES": str(project_root.parent),
+    }
+    proc: Optional[subprocess.Popen[str]] = None
+    try:
+        proc = subprocess.Popen(
+            [
+                "git",
+                "-c",
+                "core.quotepath=false",
+                "-C",
+                str(project_root),
+                "log",
+                "--format=COMMIT:%cI",
+                "--name-only",
+                "--",
+                *sorted_paths,
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            env=env,
+        )
+        assert proc.stdout is not None
+        current_dt: Optional[datetime] = None
+        for raw_line in proc.stdout:
+            line = raw_line.strip()
+            if not line:
+                continue
+            if line.startswith("COMMIT:"):
+                current_dt = _parse_iso_utc(line[7:])
+            elif current_dt is not None and line in remaining:
+                result[line] = current_dt
+                remaining.remove(line)
+                if not remaining:
+                    break
+    except (OSError, subprocess.SubprocessError):
+        return result
+    finally:
+        if proc is not None:
+            if proc.stdout is not None:
+                try:
+                    proc.stdout.close()
+                except OSError:
+                    pass
+            if proc.poll() is None:
+                try:
+                    proc.terminate()
+                except OSError:
+                    pass
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=2)
+            else:
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=2)
+    return result
+
+
+def _apply_staleness(
+    target_nodes: List[Dict[str, Any]],
+    project_root: Path,
+    has_git: bool,
+    now_utc: datetime,
+) -> None:
+    """Lazily evaluate staleness for target_nodes using at most one batched git log call."""
+    if not target_nodes:
+        return
+
+    needed_paths: set[str] = set()
+    if has_git:
+        for node in target_nodes:
+            verified = node.get("verified")
+            sources = node.get("sources")
+            if not verified or not sources:
+                continue
+            if _parse_iso_utc(verified["at"]) is None:
+                continue
+            for src in sources:
+                raw_res = src.get("resource", "")
+                if not raw_res or "://" in raw_res or raw_res.startswith("mailto:"):
+                    continue
+                try:
+                    res_abs = (project_root / raw_res).resolve()
+                    if res_abs.is_relative_to(project_root) and res_abs.is_file():
+                        needed_paths.add(res_abs.relative_to(project_root).as_posix())
+                except OSError as exc:
+                    if _is_ignorable_oserror(exc):
+                        continue
+                    raise
+
+    git_cache: Dict[str, Optional[datetime]] = (
+        _batch_git_last_commit_utc(project_root, needed_paths) if (has_git and needed_paths) else {}
+    )
+    for node in target_nodes:
+        stale, stale_reason = _evaluate_staleness(
+            status=node["status"],
+            superseded_by=node["superseded_by"],
+            stale_after=node["stale_after"],
+            verified=node["verified"],
+            sources=node["sources"],
+            page_mtime=node["_page_mtime"],
+            project_root=project_root,
+            has_git=has_git,
+            now_utc=now_utc,
+            git_cache=git_cache,
+        )
+        node["stale"] = stale
+        node["stale_reason"] = stale_reason
+
+
 def _section_title(abs_file: Path, abs_wiki_root: Path) -> str:
     parent = abs_file.parent.resolve()
     name = "Home" if parent == abs_wiki_root else parent.name
@@ -594,14 +722,13 @@ def _section_title(abs_file: Path, abs_wiki_root: Path) -> str:
 
 def _load_nodes(
     wiki_root: Path | str, now: Optional[datetime] = None
-) -> Tuple[Path, Path, List[Dict[str, Any]]]:
+) -> Tuple[Path, Path, bool, datetime, List[Dict[str, Any]]]:
     abs_wiki_root = Path(wiki_root).resolve()
     project_root, has_git = _resolve_project_root(abs_wiki_root)
     now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
-    git_cache: Dict[str, Optional[datetime]] = {}
 
     if not abs_wiki_root.exists():
-        return abs_wiki_root, project_root, []
+        return abs_wiki_root, project_root, has_git, now_utc, []
 
     md_files = collect_markdown_files(abs_wiki_root)
     nodes: List[Dict[str, Any]] = []
@@ -676,18 +803,6 @@ def _load_nodes(
         superseded_by = raw_sup.strip() if isinstance(raw_sup, str) and raw_sup.strip() else None
 
         epistemic = _extract_epistemic(meta.get("epistemic"), clean_body)
-        stale, stale_reason = _evaluate_staleness(
-            status=status,
-            superseded_by=superseded_by,
-            stale_after=stale_after,
-            verified=verified,
-            sources=sources,
-            page_mtime=page_mtime,
-            project_root=project_root,
-            has_git=has_git,
-            now_utc=now_utc,
-            git_cache=git_cache,
-        )
 
         nodes.append(
             {
@@ -706,9 +821,11 @@ def _load_nodes(
                 "applies_to": applies_to,
                 "superseded_by": superseded_by,
                 "epistemic": epistemic,
-                "stale": stale,
-                "stale_reason": stale_reason,
+                "stale": False,
+                "stale_reason": None,
                 "_abs_file": abs_file,
+                "_is_index": is_index,
+                "_page_mtime": page_mtime,
                 "_body": body,
                 "_body_start_line": body_start_line,
                 "_raw_links": _extract_raw_md_links(clean_body),
@@ -718,18 +835,25 @@ def _load_nodes(
         )
 
     nodes_by_id = {n["id"]: n for n in nodes}
+    nodes_by_abs = {str(n["_abs_file"]): n["id"] for n in nodes}
     for node in nodes:
         seen_targets = set()
         file_dir = node["_abs_file"].parent
+        file_dir_str = str(file_dir)
         for raw_link in node["_raw_links"]:
-            try:
-                target_abs = (file_dir / raw_link).resolve()
-            except OSError:
-                continue
-            if not target_abs.is_relative_to(abs_wiki_root):
-                continue
-            target_id = to_id(abs_wiki_root, target_abs)
-            if target_id == node["id"] or target_id in seen_targets or target_id not in nodes_by_id:
+            norm_path = os.path.normpath(os.path.join(file_dir_str, raw_link))
+            target_id = nodes_by_abs.get(norm_path)
+            if target_id is None:
+                try:
+                    target_abs = (file_dir / raw_link).resolve()
+                except OSError:
+                    continue
+                if not target_abs.is_relative_to(abs_wiki_root):
+                    continue
+                target_id = nodes_by_abs.get(str(target_abs))
+                if target_id is None:
+                    continue
+            if target_id == node["id"] or target_id in seen_targets:
                 continue
             seen_targets.add(target_id)
             node["_out_ids"].append(target_id)
@@ -740,7 +864,7 @@ def _load_nodes(
         node["out_links"] = out_paths
         node["out_links_count"] = len(out_paths)
 
-    return abs_wiki_root, project_root, nodes
+    return abs_wiki_root, project_root, has_git, now_utc, nodes
 
 
 def _public_page_dict(node: Dict[str, Any]) -> Dict[str, Any]:
@@ -776,11 +900,13 @@ def build_catalog(
     now: Optional[datetime] = None,
 ) -> Dict[str, Any]:
     """Build permission-safe OpenWiki page catalog with frontmatter, epistemic, and staleness flags."""
-    abs_wiki_root, _, nodes = _load_nodes(wiki_root, now=now)
+    abs_wiki_root, project_root, has_git, now_utc, nodes = _load_nodes(wiki_root, now=now)
+    section_nodes = [n for n in nodes if _matches_section(n["id"], section, abs_wiki_root.name)]
+    _apply_staleness(section_nodes, project_root, has_git, now_utc)
     filtered = [
         _public_page_dict(n)
-        for n in nodes
-        if _matches_section(n["id"], section, abs_wiki_root.name) and (not stale_only or n["stale"])
+        for n in section_nodes
+        if (not stale_only or n["stale"])
     ]
     return {
         "root": abs_wiki_root.name,
@@ -820,14 +946,24 @@ def get_neighbors(
     wiki_root: Path | str, target: str, now: Optional[datetime] = None
 ) -> Dict[str, Any]:
     """Return 1-hop outgoing links and incoming backlinks for an accessible page."""
-    abs_wiki_root, project_root, nodes = _load_nodes(wiki_root, now=now)
+    abs_wiki_root, project_root, has_git, now_utc, nodes = _load_nodes(wiki_root, now=now)
     node = _resolve_target_node(target, abs_wiki_root, project_root, nodes)
     if node is None:
         raise LookupError(f"Page not found or inaccessible: {target}")
 
     by_id = {n["id"]: n for n in nodes}
-    outgoing = [_neighbor_summary(by_id[tid]) for tid in node["_out_ids"] if tid in by_id]
-    incoming = [_neighbor_summary(by_id[sid]) for sid in sorted(node["_in_ids"]) if sid in by_id]
+    out_nodes = [by_id[tid] for tid in node["_out_ids"] if tid in by_id]
+    in_nodes = [by_id[sid] for sid in sorted(node["_in_ids"]) if sid in by_id]
+    seen_ids: set[str] = set()
+    stale_targets: List[Dict[str, Any]] = []
+    for cand in [node, *out_nodes, *in_nodes]:
+        if cand["id"] not in seen_ids:
+            seen_ids.add(cand["id"])
+            stale_targets.append(cand)
+    _apply_staleness(stale_targets, project_root, has_git, now_utc)
+
+    outgoing = [_neighbor_summary(n) for n in out_nodes]
+    incoming = [_neighbor_summary(n) for n in in_nodes]
     return {
         "target": {
             **_neighbor_summary(node),
@@ -850,6 +986,24 @@ def sanitize_fts_tokens(query: str) -> List[str]:
     return tokens
 
 
+def parse_fts_query(query: str) -> Tuple[List[str], bool]:
+    """Extract safe FTS5 tokens and detect standalone uppercase OR query operators."""
+    raw_tokens = _FTS_TOKEN_RE.findall(query or "")
+    has_upper_or = any(tok == "OR" for tok in raw_tokens)
+    non_or_raw = [tok for tok in raw_tokens if tok != "OR"]
+    source_tokens = non_or_raw if (has_upper_or and non_or_raw) else raw_tokens
+
+    seen: set[str] = set()
+    tokens: List[str] = []
+    for raw_tok in source_tokens:
+        low = raw_tok.lower()
+        if low not in seen:
+            seen.add(low)
+            tokens.append(raw_tok)
+    explicit_or = has_upper_or and len(tokens) > 1 and bool(non_or_raw)
+    return tokens, explicit_or
+
+
 def search_pages(
     wiki_root: Path | str,
     query: str,
@@ -858,8 +1012,8 @@ def search_pages(
     now: Optional[datetime] = None,
 ) -> Dict[str, Any]:
     """Run ephemeral :memory: SQLite FTS5 weighted BM25 search over readable pages."""
-    abs_wiki_root, _, nodes = _load_nodes(wiki_root, now=now)
-    tokens = sanitize_fts_tokens(query)
+    abs_wiki_root, project_root, has_git, now_utc, nodes = _load_nodes(wiki_root, now=now)
+    tokens, explicit_or = parse_fts_query(query)
     if not tokens or limit <= 0:
         return {
             "root": abs_wiki_root.name,
@@ -889,7 +1043,8 @@ def search_pages(
     sql_query = (
         "SELECT "
         "path, "
-        "bm25(pages_fts, 0.0, 10.0, 5.0, 5.0, 1.0) AS raw_bm25, "
+        f"bm25(pages_fts, 0.0, 10.0, 5.0, 5.0, 1.0, 0.0) "
+        f"* (CASE WHEN is_index THEN {SECTION_INDEX_SCORE_FACTOR} ELSE 1.0 END) AS raw_bm25, "
         "snippet(pages_fts, 4, '[', ']', '...', 24) AS snip, "
         "highlight(pages_fts, 4, char(1), char(2)) AS hl_body "
         "FROM pages_fts "
@@ -902,11 +1057,13 @@ def search_pages(
     try:
         conn.execute(
             "CREATE VIRTUAL TABLE pages_fts USING fts5("
-            "path UNINDEXED, title, tags, description, body, tokenize='porter unicode61'"
+            "path UNINDEXED, title, tags, description, body, is_index UNINDEXED, "
+            "tokenize='porter unicode61'"
             ")"
         )
         conn.executemany(
-            "INSERT INTO pages_fts (path, title, tags, description, body) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO pages_fts (path, title, tags, description, body, is_index) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
             [
                 (
                     n["path"],
@@ -914,18 +1071,26 @@ def search_pages(
                     " ".join(n["tags"]),
                     n["description"],
                     n["_body"],
+                    1 if n["_is_index"] else 0,
                 )
                 for n in candidates
             ],
         )
-        rows = conn.execute(sql_query, (and_expr, int(limit))).fetchall()
-        match_mode = "AND" if rows else "NONE"
-        if not rows and len(quoted) > 1:
+        if explicit_or and len(quoted) > 1:
             rows = conn.execute(sql_query, (or_expr, int(limit))).fetchall()
-            if rows:
-                match_mode = "OR"
+            match_mode = "OR" if rows else "NONE"
+        else:
+            rows = conn.execute(sql_query, (and_expr, int(limit))).fetchall()
+            match_mode = "AND" if rows else "NONE"
+            if not rows and len(quoted) > 1:
+                rows = conn.execute(sql_query, (or_expr, int(limit))).fetchall()
+                if rows:
+                    match_mode = "OR"
     finally:
         conn.close()
+
+    matched_nodes = [by_path[row_path] for row_path, *_ in rows if row_path in by_path]
+    _apply_staleness(matched_nodes, project_root, has_git, now_utc)
 
     results: List[Dict[str, Any]] = []
     for row_path, raw_bm25, raw_snip, hl_body in rows:
@@ -1065,10 +1230,16 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Permission-safe OpenWiki OKF v0.2 frontmatter, link-graph, and scout CLI."
     )
-    parser.add_argument("--root", default="openwiki", help="OpenWiki root directory (default: openwiki)")
+    parser.add_argument("--root", default=None, help="OpenWiki root directory (default: openwiki)")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     ov = subparsers.add_parser("overview", help="Catalog accessible OpenWiki pages and staleness")
+    ov.add_argument(
+        "root_path",
+        nargs="?",
+        default=None,
+        help="Optional positional OpenWiki root directory alias for --root",
+    )
     ov.add_argument("--root", default=argparse.SUPPRESS, help="OpenWiki root directory")
     ov.add_argument("--section", default=None, help="Filter to a subdirectory section (e.g. caveats)")
     ov.add_argument("--stale-only", action="store_true", help="Only emit stale or deprecated pages")
@@ -1092,10 +1263,14 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def main(argv: Optional[List[str]] = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
+    explicit_root = args.root
+    resolved_root = explicit_root if explicit_root is not None else "openwiki"
 
     if args.command == "overview":
+        if explicit_root is None and args.root_path:
+            resolved_root = args.root_path
         catalog = build_catalog(
-            wiki_root=args.root,
+            wiki_root=resolved_root,
             section=args.section,
             stale_only=args.stale_only,
         )
@@ -1106,9 +1281,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
 
     if args.command == "search":
-        query_str = " ".join(args.query)
+        query_tokens = list(args.query)
+        if explicit_root is None and len(query_tokens) >= 2:
+            cand = query_tokens[-1]
+            if ("/" in cand or os.sep in cand) and os.path.isdir(cand):
+                resolved_root = cand
+                query_tokens = query_tokens[:-1]
+        query_str = " ".join(query_tokens)
         data = search_pages(
-            wiki_root=args.root,
+            wiki_root=resolved_root,
             query=query_str,
             section=args.section,
             limit=args.limit,
@@ -1121,7 +1302,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     if args.command == "neighbors":
         try:
-            data = get_neighbors(wiki_root=args.root, target=args.target)
+            data = get_neighbors(wiki_root=resolved_root, target=args.target)
         except LookupError as exc:
             print(str(exc), file=sys.stderr)
             return 1
