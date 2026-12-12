@@ -109,7 +109,7 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 | Your repo will survive **5+ agent sessions**, multiple features, or multiple engineers/agents. | You are building a throwaway script, one-shot prototype, or `< 500` LOC utility that fits in one context window. |
 | Architectural invariants, edge cases, and subtle caveats must stay intact across months of iteration. | Speed of the first throwaway draft matters more than long-term maintainability. |
 
-- **Honest cost:** Expect **modest extra token and latency overhead** (roughly 20-30% for exploration, spec checks, worktree TDD, and OpenWiki sync). In exchange, you get small reviewable diffs, high test coverage, and a repository that gets easier for agents to navigate as it grows instead of decaying into a Jenga tower.
+- **Honest cost curve:** Expect modest upfront token and latency overhead early on (~20-30% for exploration, specs, worktree TDD, and initial OpenWiki seeding). As the codebase grows, token spend typically drops below ad-hoc coding because agents navigate via `openwiki/` and specs with shorter, more precise interventions instead of re-scanning dead ends or thrashing through regressions.
 
 ---
 
