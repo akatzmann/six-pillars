@@ -173,6 +173,14 @@
       font-weight: 800;
       font-size: 0.98rem;
       letter-spacing: -0.02em;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    #hud-act-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .hud-badge {
@@ -183,14 +191,17 @@
       font-family: var(--font-mono);
       font-size: 0.75rem;
       font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: background-color 0.35s ease;
     }
 
     .hud-controls {
       display: flex;
       align-items: center;
-      gap: 0.55rem;
-      flex-wrap: wrap;
+      gap: 0.42rem;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
     }
 
     .hud-btn {
@@ -198,9 +209,10 @@
       color: var(--text-primary);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
-      padding: 0.38rem 0.75rem;
+      padding: 0.34rem 0.62rem;
       font-size: 0.78rem;
       font-weight: 600;
+      white-space: nowrap;
       cursor: pointer;
       transition: all 0.2s ease;
       text-decoration: none;
@@ -227,10 +239,11 @@
       border: none;
       background: transparent;
       color: var(--text-muted);
-      padding: 0.24rem 0.68rem;
+      padding: 0.22rem 0.56rem;
       border-radius: 999px;
       font-size: 0.74rem;
       font-weight: 700;
+      white-space: nowrap;
       cursor: pointer;
       transition: all 0.25s ease;
     }
@@ -1582,7 +1595,7 @@
             </div>
             <h3>&ldquo;Rigorous About Reading, Lazy About Writing New Code&rdquo;</h3>
             <ul>
-              <li>Walks 7 rungs and stops at first fit (click <strong>R1&ndash;R7</strong>): <strong>1. YAGNI</strong> &rarr; <strong>2. Existing Codebase</strong> &rarr; <strong>3. Stdlib</strong> &rarr; <strong>4. Native Platform</strong> &rarr; <strong>5. Installed Deps</strong> &rarr; <strong>6. One-Liner</strong> &rarr; <strong>7. Minimal Code</strong>.</li>
+              <li>Walks 7 rungs as sequential beats and stops at first fit (advance or click <strong>R1&ndash;R7</strong>): <strong>1. YAGNI</strong> &rarr; <strong>2. Existing Codebase</strong> &rarr; <strong>3. Stdlib</strong> &rarr; <strong>4. Native Platform</strong> &rarr; <strong>5. Installed Deps</strong> &rarr; <strong>6. One-Liner</strong> &rarr; <strong>7. Minimal Code</strong>.</li>
               <li><strong>Protected Non-Negotiables:</strong> Validation, security, accessibility, and automated tests stay intact.</li>
             </ul>
           </article>
@@ -1620,10 +1633,10 @@
               <button type="button" class="stage-chip" data-act5-mode="1">2. git-commit Laser &amp; [AI] Airlock</button>
             </div>
             <div class="interactive-chip-row" aria-label="Ponytail 7 Rungs">
-              <button type="button" class="stage-chip" data-ponytail-rung="1">R1: YAGNI</button>
+              <button type="button" class="stage-chip active" data-ponytail-rung="1">R1: YAGNI</button>
               <button type="button" class="stage-chip" data-ponytail-rung="2">R2: Existing Codebase</button>
               <button type="button" class="stage-chip" data-ponytail-rung="3">R3: Standard Library</button>
-              <button type="button" class="stage-chip active" data-ponytail-rung="4">R4: Native Platform</button>
+              <button type="button" class="stage-chip" data-ponytail-rung="4">R4: Native Platform</button>
               <button type="button" class="stage-chip" data-ponytail-rung="5">R5: Installed Deps</button>
               <button type="button" class="stage-chip" data-ponytail-rung="6">R6: One-Liner</button>
               <button type="button" class="stage-chip" data-ponytail-rung="7">R7: Minimal Code</button>
@@ -1799,6 +1812,10 @@
 
       let currentAct = 1;
       let currentBeat = 0;
+      let selectedPonytailRung = 1;
+      let horseJumpFromRung = 1;
+      let horseJumpProgress = 1;
+      let horseLandingFlash = 0;
       let finaleOpen = false;
       let animClock = 0;
       let mouseNormX = 0;
@@ -1879,6 +1896,30 @@
         }
       }
 
+      function setPonytailRungImmediate(rung) {
+        const clamped = Math.max(1, Math.min(7, Number(rung) || 1));
+        selectedPonytailRung = clamped;
+        horseJumpFromRung = clamped;
+        horseJumpProgress = 1;
+        horseLandingFlash = 0;
+        syncPonytailUI();
+      }
+
+      function syncPonytailUI() {
+        document.querySelectorAll("[data-ponytail-rung]").forEach((b) => {
+          b.classList.toggle("active", Number(b.getAttribute("data-ponytail-rung")) === selectedPonytailRung);
+        });
+        if (currentAct === 5 && currentBeat === 0) {
+          const pillEl = document.getElementById("act5-status-pill");
+          if (pillEl) {
+            pillEl.textContent = "STATE: PONYTAIL R" + selectedPonytailRung + " / 7";
+          }
+          if (hudBeatBadge) {
+            hudBeatBadge.textContent = "R" + selectedPonytailRung + " / 7";
+          }
+        }
+      }
+
       function syncUI(syncHash = true) {
         htmlEl.setAttribute("data-active-act", String(currentAct));
         htmlEl.setAttribute("data-active-beat", String(currentBeat));
@@ -1941,6 +1982,7 @@
         if (act5RungRow) {
           act5RungRow.style.display = (currentAct === 5 && currentBeat === 1) ? "none" : "";
         }
+        syncPonytailUI();
 
         animClock = 0;
       }
@@ -1953,12 +1995,19 @@
           syncUI();
           return;
         }
+        if (currentAct === 5 && currentBeat === 0 && selectedPonytailRung < 7) {
+          triggerHorseJumpToRung(selectedPonytailRung + 1);
+          return;
+        }
         if (currentBeat < BEATS_PER_ACT - 1) {
           currentBeat += 1;
           syncUI();
         } else if (currentAct < TOTAL_ACTS) {
           currentBeat = 0;
           currentAct += 1;
+          if (currentAct === 5) {
+            setPonytailRungImmediate(1);
+          }
           syncUI();
         } else {
           setFinaleOpen(true);
@@ -1968,6 +2017,16 @@
       function stepBackward() {
         if (finaleOpen) {
           setFinaleOpen(false);
+          return;
+        }
+        if (currentAct === 5 && currentBeat === 0 && selectedPonytailRung > 1) {
+          triggerHorseJumpToRung(selectedPonytailRung - 1);
+          return;
+        }
+        if (currentAct === 5 && currentBeat === 1) {
+          currentBeat = 0;
+          setPonytailRungImmediate(7);
+          syncUI();
           return;
         }
         if (currentBeat > 0) {
@@ -2031,7 +2090,14 @@
       // Top HUD & Timeline Dock controls
       if (hudBeatBadge) {
         hudBeatBadge.addEventListener("click", () => {
+          if (currentAct === 5 && currentBeat === 0 && selectedPonytailRung < 7) {
+            triggerHorseJumpToRung(selectedPonytailRung + 1);
+            return;
+          }
           currentBeat = currentBeat === 0 ? 1 : 0;
+          if (currentAct === 5 && currentBeat === 0) {
+            setPonytailRungImmediate(1);
+          }
           syncUI();
         });
       }
@@ -2050,6 +2116,7 @@
           setFinaleOpen(false);
           currentAct = Number(card.getAttribute("data-jump-act"));
           currentBeat = 0;
+          if (currentAct === 5) setPonytailRungImmediate(1);
           overviewMap.classList.remove("open");
           syncUI();
         } else if (e.target === overviewMap) {
@@ -2079,6 +2146,7 @@
           setFinaleOpen(false);
           currentAct = Number(btn.getAttribute("data-jump-act"));
           currentBeat = 0;
+          if (currentAct === 5) setPonytailRungImmediate(1);
           syncUI();
         });
       });
@@ -2147,6 +2215,7 @@
           setFinaleOpen(false);
           currentAct = Number(e.key);
           currentBeat = 0;
+          if (currentAct === 5) setPonytailRungImmediate(1);
           overviewMap.classList.remove("open");
           syncUI();
         } else if (e.key.toLowerCase() === "f") {
@@ -2817,11 +2886,6 @@
       // ====================================================================
       // Act 5: Ponytail Galloping Stallion + git-commit PII Laser Airlock
       // ====================================================================
-      let selectedPonytailRung = 4;
-      let horseJumpFromRung = 4;
-      let horseJumpProgress = 1;
-      let horseLandingFlash = 0;
-
       const ponytailRungData = [
         { r: 1, name: "R1: YAGNI", desc: "Skip unrequested features entirely" },
         { r: 2, name: "R2: Existing Codebase", desc: "Reuse existing repo helpers" },
@@ -2850,7 +2914,7 @@
       }
 
       function triggerHorseJumpToRung(targetRung) {
-        const clamped = Math.max(1, Math.min(7, Number(targetRung) || 4));
+        const clamped = Math.max(1, Math.min(7, Number(targetRung) || 1));
         horseJumpFromRung = selectedPonytailRung;
         selectedPonytailRung = clamped;
         horseJumpProgress = 0;
@@ -2860,11 +2924,9 @@
         if (currentAct === 5 && currentBeat !== 0) {
           currentBeat = 0;
           syncUI();
+        } else {
+          syncPonytailUI();
         }
-
-        document.querySelectorAll("[data-ponytail-rung]").forEach((b) => {
-          b.classList.toggle("active", Number(b.getAttribute("data-ponytail-rung")) === selectedPonytailRung);
-        });
       }
 
       document.querySelectorAll("[data-ponytail-rung]").forEach((btn) => {
@@ -3072,7 +3134,7 @@
           drawGallopingStallion(ctx, horseX, horseY, t, jumpPitch);
 
           // Selected rung callout banner
-          const activeRung = ponytailRungData[selectedPonytailRung - 1] || ponytailRungData[3];
+          const activeRung = ponytailRungData[selectedPonytailRung - 1] || ponytailRungData[0];
           ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
           ctx.strokeStyle = "#fb923c";
           ctx.lineWidth = 1.8;
