@@ -104,7 +104,7 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 
 ## Trade-Offs & When NOT to Use This
 
-| Use Six Pillars when... | Skip Six Pillars when... |
+| ✓ Use Six Pillars when... | × Skip Six Pillars when... |
 | :--- | :--- |
 | Your repo will survive **5+ agent sessions**, multiple features, or multiple engineers/agents. | You are building a throwaway script, one-shot prototype, or `< 500` LOC utility that fits in one context window. |
 | Architectural invariants, edge cases, and subtle caveats must stay intact across months of iteration. | Speed of the first throwaway draft matters more than long-term maintainability. |
