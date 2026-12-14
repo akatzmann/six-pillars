@@ -163,4 +163,4 @@ Licensed under **[Apache-2.0](LICENSE)** by [@akatzmann](https://github.com/akat
 - **OpenSpec** ([Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec), MIT)
 - **Ponytail** minimalism principles by Dietrich Gebert ([dietrichgebert/ponytail](https://github.com/dietrichgebert/ponytail), MIT)
 - **OpenWiki** ([langchain-ai/openwiki](https://github.com/langchain-ai/openwiki), MIT)
-- **Beads (`bd`)** external CLI by Steve Yegge ([steveyegge/beads](https://github.com/steveyegge/beads))
+- **Beads (`bd`)** external CLI by Steve Yegge ([gastownhall/beads](https://github.com/gastownhall/beads), MIT)
