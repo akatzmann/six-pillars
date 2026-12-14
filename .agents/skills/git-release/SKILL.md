@@ -5,11 +5,12 @@ license: Apache-2.0
 compatibility: Requires git CLI and GitHub CLI (gh) authenticated.
 tags: [git, github, workflow, release]
 author: akatzmann (https://github.com/akatzmann)
+homepage: https://github.com/akatzmann/six-pillars
 version: "1.0.0"
 ---
 # Git Release: Automated Semantic Releases (`git-release`)
 
-> **Six-Pillar Agentic Engineering Suite**  
+> **[Six Pillars: Agentic Engineering Suite](https://github.com/akatzmann/six-pillars)**  
 > Authored by [@akatzmann](https://github.com/akatzmann) | Licensed under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)
 
 ## Overview

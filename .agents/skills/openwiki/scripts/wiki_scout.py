@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 akatzmann (https://github.com/akatzmann) | Apache-2.0 License
+# Copyright (c) 2026 akatzmann (https://github.com/akatzmann/six-pillars) | Apache-2.0 License
 """Permission-safe OpenWiki OKF v0.2 frontmatter, link-graph, and scout CLI.
 
 Zero-dependency Python 3 standard-library utility that traverses readable

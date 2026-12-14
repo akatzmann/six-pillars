@@ -8,13 +8,14 @@ description: >-
 license: Apache-2.0
 compatibility: Requires git CLI.
 author: akatzmann (https://github.com/akatzmann)
+homepage: https://github.com/akatzmann/six-pillars
 attribution: >-
   Re-architected by akatzmann (github.com/akatzmann) for Beads dispatch units, Ponytail decision gates, and isolated git worktrees. Originally created by Jesse Vincent (MIT).
 version: "1.0.0"
 ---
 # Superpowers: Finishing a Development Branch (`superpowers-finishing-a-development-branch`)
 
-> **Six-Pillar Agentic Engineering Suite**  
+> **[Six Pillars: Agentic Engineering Suite](https://github.com/akatzmann/six-pillars)**  
 > Architected by [@akatzmann](https://github.com/akatzmann) | Licensed under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)  
 > *Adapted from Jesse Vincent's Superpowers (MIT) with Ponytail gates & Beads dispatch.*
 

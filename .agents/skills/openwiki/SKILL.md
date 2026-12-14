@@ -11,13 +11,14 @@ description: >-
 license: Apache-2.0
 compatibility: Works with openwiki CLI, .agents/skills/openwiki/scripts/wiki_scout.py, ripgrep (rg), OKF v0.2 markdown files, and OpenWiki Claims sidecars in openwiki/.
 author: akatzmann (https://github.com/akatzmann)
+homepage: https://github.com/akatzmann/six-pillars
 attribution: >-
   Adapted and extended by akatzmann (github.com/akatzmann) for multi-archetype project encyclopedias and institutional memory. Inspired by OpenWiki (MIT).
 version: "1.0.0"
 ---
 # OpenWiki — General Project Encyclopedia & Institutional Memory SSOT (`openwiki`)
 
-> **Six-Pillar Agentic Engineering Suite**  
+> **[Six Pillars: Agentic Engineering Suite](https://github.com/akatzmann/six-pillars)**  
 > Extended by [@akatzmann](https://github.com/akatzmann) | Licensed under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)  
 > *Conceptual inspiration from OpenWiki (MIT).*
 

@@ -5,11 +5,12 @@ license: Apache-2.0
 compatibility: Requires git CLI.
 tags: [git, workflow]
 author: akatzmann (https://github.com/akatzmann)
+homepage: https://github.com/akatzmann/six-pillars
 version: "1.1.0"
 ---
 # Git Commit: Atomic & PII-Gated Commits (`git-commit`)
 
-> **Six-Pillar Agentic Engineering Suite**  
+> **[Six Pillars: Agentic Engineering Suite](https://github.com/akatzmann/six-pillars)**  
 > Authored by [@akatzmann](https://github.com/akatzmann) | Licensed under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)
 
 
