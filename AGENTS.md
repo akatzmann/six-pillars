@@ -2,7 +2,7 @@
 
 > **[Six Pillars: Agentic Engineering Architecture](https://github.com/akatzmann/six-pillars)**  
 > Formulated by [@akatzmann](https://github.com/akatzmann) | Licensed under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0).  
-> *Integrates Superpowers (Jesse Vincent, MIT), OpenSpec (MIT), and the Ponytail Decision Ladder (Dietrich Gebert, MIT).*
+> *Built on [OpenSpec](https://github.com/Fission-AI/OpenSpec) (MIT), [Beads](https://github.com/gastownhall/beads) (MIT), [Superpowers](https://github.com/obra/superpowers) (MIT), [Ponytail](https://github.com/dietrichgebert/ponytail) (MIT), and [OpenWiki](https://github.com/langchain-ai/openwiki) (MIT).*
 
 This file defines the mandatory, always-on workflow architecture, tool boundaries, and engineering principles for all repository interactions.
 

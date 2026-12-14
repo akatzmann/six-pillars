@@ -13,14 +13,14 @@ compatibility: Works with openwiki CLI, .agents/skills/openwiki/scripts/wiki_sco
 author: akatzmann (https://github.com/akatzmann)
 homepage: https://github.com/akatzmann/six-pillars
 attribution: >-
-  Adapted and extended by akatzmann (github.com/akatzmann) for multi-archetype project encyclopedias and institutional memory. Inspired by OpenWiki (MIT).
+  Built on OpenWiki (https://github.com/langchain-ai/openwiki, MIT), extended by akatzmann for multi-archetype project encyclopedias and institutional memory.
 version: "1.0.0"
 ---
 # OpenWiki — General Project Encyclopedia & Institutional Memory SSOT (`openwiki`)
 
 > **[Six Pillars: Agentic Engineering Suite](https://github.com/akatzmann/six-pillars)**  
 > Extended by [@akatzmann](https://github.com/akatzmann) | Licensed under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)  
-> *Conceptual inspiration from OpenWiki (MIT).*
+> *Built on [OpenWiki](https://github.com/langchain-ai/openwiki) (MIT), extended for multi-archetype project encyclopedias & institutional memory.*
 
 
 **OpenWiki** is the **general, encyclopedic wiki for the entire project**, covering **everything that has relevant, durable knowledge impact** without arbitrary restriction:

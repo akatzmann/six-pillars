@@ -11,14 +11,14 @@ compatibility: Requires openspec and openwiki CLIs.
 author: akatzmann (https://github.com/akatzmann)
 homepage: https://github.com/akatzmann/six-pillars
 attribution: >-
-  Adapted and extended by akatzmann (github.com/akatzmann) for Beads issue hierarchies, Superpowers worktrees, and Ponytail gates. Inspired by OpenSpec (MIT).
+  Built on OpenSpec (https://github.com/Fission-AI/OpenSpec, MIT), extended by akatzmann for Beads issue hierarchies, Superpowers worktrees, and Ponytail gates.
 version: "1.0.0"
 ---
 # OpenSpec Explore (`opsx-explore`)
 
 > **[Six Pillars: Agentic Engineering Suite](https://github.com/akatzmann/six-pillars)**  
 > Architected by [@akatzmann](https://github.com/akatzmann) | Licensed under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)  
-> *Derived from OpenSpec (MIT) with Beads dispatch & Ponytail decision gates.*
+> *Built on [OpenSpec](https://github.com/Fission-AI/OpenSpec) (MIT), extended with Beads dispatch, Superpowers worktrees & Ponytail gates.*
 
 
 Enter **explore mode** — a read-only thinking partner that grounds discussions in **OpenWiki**, **OpenSpec**, and the **existing codebase**, while filtering ideas through the **Ponytail Decision Ladder**.

@@ -12,14 +12,14 @@ compatibility: Requires openspec and bd (Beads) CLIs.
 author: akatzmann (https://github.com/akatzmann)
 homepage: https://github.com/akatzmann/six-pillars
 attribution: >-
-  Adapted and extended by akatzmann (github.com/akatzmann) for Beads issue hierarchies, Superpowers worktrees, and Ponytail gates. Inspired by OpenSpec (MIT).
+  Built on OpenSpec (https://github.com/Fission-AI/OpenSpec, MIT), extended by akatzmann for Beads issue hierarchies, Superpowers worktrees, and Ponytail gates.
 version: "1.0.0"
 ---
 # OpenSpec Propose + Beads Decomposition (`opsx-propose`)
 
 > **[Six Pillars: Agentic Engineering Suite](https://github.com/akatzmann/six-pillars)**  
 > Architected by [@akatzmann](https://github.com/akatzmann) | Licensed under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)  
-> *Derived from OpenSpec (MIT) with Beads dispatch & Ponytail decision gates.*
+> *Built on [OpenSpec](https://github.com/Fission-AI/OpenSpec) (MIT), extended with Beads dispatch, Superpowers worktrees & Ponytail gates.*
 
 
 Creates a complete OpenSpec change (`proposal.md`, `specs/`, `design.md`, `tasks.md`) **and** hands over task tracking to **Beads (`bd`)** by decomposing the change into one Epic, topic-level `feature` Beads, and atomic, dependency-linked subtask Beads.

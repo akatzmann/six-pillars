@@ -11,14 +11,14 @@ compatibility: Requires openspec, bd (Beads), openwiki, and git CLIs.
 author: akatzmann (https://github.com/akatzmann)
 homepage: https://github.com/akatzmann/six-pillars
 attribution: >-
-  Adapted and extended by akatzmann (github.com/akatzmann) for Beads issue hierarchies, Superpowers worktrees, and Ponytail gates. Inspired by OpenSpec (MIT).
+  Built on OpenSpec (https://github.com/Fission-AI/OpenSpec, MIT), extended by akatzmann for Beads issue hierarchies, Superpowers worktrees, and Ponytail gates.
 version: "1.0.0"
 ---
 # OpenSpec Archive + Beads Closure + OpenWiki Sync (`opsx-archive`)
 
 > **[Six Pillars: Agentic Engineering Suite](https://github.com/akatzmann/six-pillars)**  
 > Architected by [@akatzmann](https://github.com/akatzmann) | Licensed under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)  
-> *Derived from OpenSpec (MIT) with Beads dispatch & Ponytail decision gates.*
+> *Built on [OpenSpec](https://github.com/Fission-AI/OpenSpec) (MIT), extended with Beads dispatch, Superpowers worktrees & Ponytail gates.*
 
 
 Finalizes a completed change across all Control-Plane pillars: **OpenSpec**, **Beads (`bd`)**, **OpenWiki (`openwiki/`)**, and **`git-commit`**.
