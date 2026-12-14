@@ -10,14 +10,14 @@ license: Apache-2.0
 author: akatzmann (https://github.com/akatzmann)
 homepage: https://github.com/akatzmann/six-pillars
 attribution: >-
-  Re-architected by akatzmann (github.com/akatzmann) for Beads dispatch units, Ponytail decision gates, and isolated git worktrees. Originally created by Jesse Vincent (MIT).
+  Adapted from Superpowers by Jesse Vincent (https://github.com/obra/superpowers, MIT), re-architected by akatzmann for Beads dispatch units, Ponytail decision gates, and isolated git worktrees.
 version: "1.1.0"
 ---
 # Superpowers: Subagent-Driven Bead Execution (`superpowers-subagent-driven-development`)
 
 > **[Six Pillars: Agentic Engineering Suite](https://github.com/akatzmann/six-pillars)**  
 > Architected by [@akatzmann](https://github.com/akatzmann) | Licensed under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)  
-> *Adapted from Jesse Vincent's Superpowers (MIT) with Ponytail gates & Beads dispatch.*
+> *Adapted from Jesse Vincent's [Superpowers](https://github.com/obra/superpowers) (MIT) with Ponytail gates & Beads dispatch.*
 
 
 This is the primary **Execution Plane entrypoint** called by `opsx-apply` for each ready **Beads (`bd`)** dispatch unit (`<UNIT_ID>`: a topic `feature` Bead with its subtask queue, or a standalone leaf task).

@@ -60,7 +60,7 @@ Integrate https://github.com/akatzmann/six-pillars into this project.
    ```bash
    git clone --depth 1 https://github.com/akatzmann/six-pillars.git .six-pillars-tmp
    cp -Rn .six-pillars-tmp/.agents .six-pillars-tmp/openwiki .
-   [ -f AGENTS.md ] && echo "AGENTS.md exists - merge .six-pillars-tmp/AGENTS.md manually" || cp .six-pillars-tmp/AGENTS.md .
+   [ -f AGENTS.md ] && cp .six-pillars-tmp/AGENTS.md AGENTS.six-pillars.md && echo "AGENTS.md exists - merge AGENTS.six-pillars.md manually" || cp .six-pillars-tmp/AGENTS.md .
    rm -rf .six-pillars-tmp
    ```
    Then start directly on your next feature or bugfix with `/opsx-explore <task>` - never document a legacy codebase upfront.
@@ -146,7 +146,7 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 
 </details>
 
-- **Older Claude Code (`< v2.1.277`):** Add a 1-line `CLAUDE.md` at the repo root containing `@AGENTS.md`.
+- **Older Claude Code (`< v2.1.277`) or repos with an existing `CLAUDE.md`:** Add `@AGENTS.md` to `CLAUDE.md` at the repo root (Claude Code uses `AGENTS.md` only as a fallback when no `CLAUDE.md` exists).
 - **Windows clones:** `.agents/rules/AGENTS.md` is a relative symlink to `../../AGENTS.md`. Clone with `git clone -c core.symlinks=true <url>` (or delete `.agents/rules/AGENTS.md` if your agent already loads root `AGENTS.md`).
 
 ---
