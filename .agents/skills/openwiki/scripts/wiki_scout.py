@@ -547,6 +547,7 @@ def _evaluate_staleness(
     has_git: bool,
     now_utc: datetime,
     git_cache: Dict[str, Optional[datetime]],
+    dirty_paths: Optional[set[str]] = None,
 ) -> Tuple[bool, Optional[str]]:
     reasons: List[str] = []
 
@@ -583,12 +584,65 @@ def _evaluate_staleness(
             if git_dt is not None:
                 if git_dt > verified_dt:
                     reasons.append(f"source modified after verified.at: {rel_res}")
+                elif dirty_paths and rel_res in dirty_paths and res_mtime > verified_epoch:
+                    reasons.append(f"source modified after verified.at (uncommitted): {rel_res}")
             elif res_mtime > verified_epoch and res_mtime > page_mtime + 60.0:
                 reasons.append(f"source modified after verified.at: {rel_res}")
 
     if not reasons:
         return False, None
     return True, "; ".join(reasons)
+
+
+def _batch_git_dirty_paths(project_root: Path, rel_resources: List[str] | set[str]) -> set[str]:
+    """Return tracked repo-relative paths among rel_resources with uncommitted edits."""
+    sorted_paths = sorted({p for p in rel_resources if p})
+    if not sorted_paths:
+        return set()
+    env = {
+        **os.environ,
+        "GIT_CEILING_DIRECTORIES": str(project_root.parent),
+    }
+    try:
+        proc = subprocess.run(
+            [
+                "git",
+                "-c",
+                "core.quotepath=false",
+                "-C",
+                str(project_root),
+                "status",
+                "--porcelain",
+                "-z",
+                "--",
+                *sorted_paths,
+            ],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return set()
+    if proc.returncode != 0 or not proc.stdout:
+        return set()
+
+    dirty: set[str] = set()
+    entries = proc.stdout.split("\0")
+    idx = 0
+    while idx < len(entries):
+        entry = entries[idx]
+        idx += 1
+        if len(entry) < 4:
+            continue
+        code = entry[:2]
+        path_str = entry[3:]
+        if code[0] in ("R", "C") or code[1] in ("R", "C"):
+            idx += 1  # Skip original path token emitted after rename/copy
+        if code in ("??", "!!"):
+            continue
+        dirty.add(path_str)
+    return dirty
 
 
 def _batch_git_last_commit_utc(
@@ -671,6 +725,7 @@ def _apply_staleness(
     project_root: Path,
     has_git: bool,
     now_utc: datetime,
+    check_uncommitted: bool = False,
 ) -> None:
     """Lazily evaluate staleness for target_nodes using at most one batched git log call."""
     if not target_nodes:
@@ -701,6 +756,11 @@ def _apply_staleness(
     git_cache: Dict[str, Optional[datetime]] = (
         _batch_git_last_commit_utc(project_root, needed_paths) if (has_git and needed_paths) else {}
     )
+    dirty_paths: set[str] = (
+        _batch_git_dirty_paths(project_root, needed_paths)
+        if (check_uncommitted and has_git and needed_paths)
+        else set()
+    )
     for node in target_nodes:
         stale, stale_reason = _evaluate_staleness(
             status=node["status"],
@@ -713,6 +773,7 @@ def _apply_staleness(
             has_git=has_git,
             now_utc=now_utc,
             git_cache=git_cache,
+            dirty_paths=dirty_paths,
         )
         node["stale"] = stale
         node["stale_reason"] = stale_reason
@@ -1170,7 +1231,7 @@ def check_wiki(
     """Run deterministic structural, OKF v0.2 provenance, link, and staleness checks."""
     abs_wiki_root, project_root, has_git, now_utc, nodes = _load_nodes(wiki_root, now=now)
     checked_nodes = [n for n in nodes if _matches_section(n["id"], section, abs_wiki_root.name)]
-    _apply_staleness(checked_nodes, project_root, has_git, now_utc)
+    _apply_staleness(checked_nodes, project_root, has_git, now_utc, check_uncommitted=True)
 
     nodes_by_abs = {str(n["_abs_file"]): n["id"] for n in nodes}
     errors: List[Dict[str, str]] = []
