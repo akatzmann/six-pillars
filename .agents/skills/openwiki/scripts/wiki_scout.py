@@ -14,6 +14,7 @@ import json
 import os
 import re
 import sqlite3
+import stat
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -22,6 +23,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import unquote
 
 EXCLUDED_FILES = frozenset({"INSTRUCTIONS.md", "log.md"})
+ORPHAN_EXEMPT_NAMES = frozenset({"index.md", "quickstart.md", "overview.md"})
+REQUIRED_BASE_FIELDS = ("type", "title", "description", "tags")
 VALID_STATUSES = frozenset({"draft", "stable", "deprecated"})
 IGNORED_ERRNOS = frozenset({errno.EACCES, errno.ENOENT, errno.EPERM})
 SECTION_INDEX_SCORE_FACTOR = 0.25
@@ -35,6 +38,7 @@ _EPI_P_RE = re.compile(r"\bp\s*=\s*(\d+(?:\.\d+)?)")
 _EPI_OBS_RE = re.compile(r"\bobs:\s*(\d+)")
 _EPI_EXC_RE = re.compile(r"\bexceptions:\s*(\d+)")
 _FTS_TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
+_EXPLICIT_TZ_RE = re.compile(r"(?:[Zz]|[+-]\d{2}:\d{2})$")
 
 
 def _is_ignorable_oserror(exc: OSError) -> bool:
@@ -742,6 +746,9 @@ def _load_nodes(
                 continue
             raise
 
+        raw_lines = raw_text.splitlines()
+        starts_fm = bool(raw_lines and raw_lines[0].strip() == "---")
+        has_closing_fm = starts_fm and any(ln.strip() == "---" for ln in raw_lines[1:])
         meta, body = parse_frontmatter(raw_text)
         body_start_line = len(raw_text[: len(raw_text) - len(body)].splitlines()) + 1
         clean_body = _strip_fenced_blocks(body)
@@ -828,6 +835,9 @@ def _load_nodes(
                 "_page_mtime": page_mtime,
                 "_body": body,
                 "_body_start_line": body_start_line,
+                "_has_frontmatter": starts_fm and has_closing_fm,
+                "_unclosed_frontmatter": starts_fm and not has_closing_fm,
+                "_raw_meta": meta,
                 "_raw_links": _extract_raw_md_links(clean_body),
                 "_out_ids": [],
                 "_in_ids": [],
@@ -1146,6 +1156,299 @@ def search_pages(
     }
 
 
+def _is_permission_oserror(exc: OSError) -> bool:
+    return isinstance(exc, PermissionError) or exc.errno in (errno.EACCES, errno.EPERM)
+
+
+def check_wiki(
+    wiki_root: Path | str,
+    section: Optional[str] = None,
+    strict: bool = False,
+    fail_on_stale: bool = False,
+    now: Optional[datetime] = None,
+) -> Dict[str, Any]:
+    """Run deterministic structural, OKF v0.2 provenance, link, and staleness checks."""
+    abs_wiki_root, project_root, has_git, now_utc, nodes = _load_nodes(wiki_root, now=now)
+    checked_nodes = [n for n in nodes if _matches_section(n["id"], section, abs_wiki_root.name)]
+    _apply_staleness(checked_nodes, project_root, has_git, now_utc)
+
+    nodes_by_abs = {str(n["_abs_file"]): n["id"] for n in nodes}
+    errors: List[Dict[str, str]] = []
+    warnings: List[Dict[str, str]] = []
+
+    counts: Dict[str, int] = {
+        "broken_links": 0,
+        "missing_sources": 0,
+        "malformed_frontmatter": 0,
+        "invalid_status": 0,
+        "invalid_timestamp": 0,
+        "openwiki_generated_fallback": 0,
+        "stale_pages": 0,
+        "orphan_pages": 0,
+        "missing_frontmatter": 0,
+        "missing_base_fields": 0,
+        "missing_provenance": 0,
+        "bare_date_timestamp": 0,
+    }
+    stale_by_cause: Dict[str, int] = {
+        "source_modified": 0,
+        "stale_after_expired": 0,
+        "deprecated": 0,
+    }
+
+    non_index_count = 0
+    with_verified_count = 0
+
+    for node in checked_nodes:
+        rel_path = node["path"]
+        meta = node["_raw_meta"]
+        is_index = node["_is_index"]
+
+        if not is_index:
+            non_index_count += 1
+            if node["verified"] is not None:
+                with_verified_count += 1
+
+        # 1. Frontmatter framing & fallback checks
+        if node["_unclosed_frontmatter"]:
+            counts["malformed_frontmatter"] += 1
+            errors.append(
+                {
+                    "code": "malformed_frontmatter",
+                    "path": rel_path,
+                    "detail": "unclosed YAML frontmatter delimiter ('---')",
+                }
+            )
+        elif not node["_has_frontmatter"]:
+            if not is_index:
+                counts["missing_frontmatter"] += 1
+                warnings.append(
+                    {
+                        "code": "missing_frontmatter",
+                        "path": rel_path,
+                        "detail": "missing YAML frontmatter block",
+                    }
+                )
+        else:
+            if meta.get("openwiki_generated") is True:
+                counts["openwiki_generated_fallback"] += 1
+                errors.append(
+                    {
+                        "code": "openwiki_generated_fallback",
+                        "path": rel_path,
+                        "detail": "openwiki_generated: true fallback flag present",
+                    }
+                )
+
+            if "status" in meta and meta["status"] is not None:
+                raw_status = meta["status"]
+                norm_st = raw_status.strip().lower() if isinstance(raw_status, str) else ""
+                if norm_st not in VALID_STATUSES:
+                    counts["invalid_status"] += 1
+                    errors.append(
+                        {
+                            "code": "invalid_status",
+                            "path": rel_path,
+                            "detail": f"invalid status {raw_status!r} (expected draft|stable|deprecated)",
+                        }
+                    )
+
+            if "verified" in meta and meta["verified"] is not None:
+                ver = node["verified"]
+                if ver is None or _parse_iso_utc(ver["at"]) is None:
+                    counts["invalid_timestamp"] += 1
+                    errors.append(
+                        {
+                            "code": "invalid_timestamp",
+                            "path": rel_path,
+                            "detail": "invalid verified.at timestamp",
+                        }
+                    )
+                elif not _EXPLICIT_TZ_RE.search(ver["at"]):
+                    counts["bare_date_timestamp"] += 1
+                    warnings.append(
+                        {
+                            "code": "bare_date_timestamp",
+                            "path": rel_path,
+                            "detail": f"verified.at missing UTC offset: {ver['at']!r}",
+                        }
+                    )
+
+            if "stale_after" in meta and meta["stale_after"] is not None:
+                raw_sa = meta["stale_after"]
+                if not isinstance(raw_sa, str) or _parse_iso_utc(raw_sa) is None:
+                    counts["invalid_timestamp"] += 1
+                    errors.append(
+                        {
+                            "code": "invalid_timestamp",
+                            "path": rel_path,
+                            "detail": f"invalid stale_after timestamp: {raw_sa!r}",
+                        }
+                    )
+                elif not _EXPLICIT_TZ_RE.search(raw_sa.strip()):
+                    counts["bare_date_timestamp"] += 1
+                    warnings.append(
+                        {
+                            "code": "bare_date_timestamp",
+                            "path": rel_path,
+                            "detail": f"stale_after missing UTC offset: {raw_sa.strip()!r}",
+                        }
+                    )
+
+            if not is_index:
+                missing_fields: List[str] = []
+                for field in REQUIRED_BASE_FIELDS:
+                    val = meta.get(field)
+                    if field == "tags":
+                        if not isinstance(val, list) or not any(
+                            x is not None and str(x).strip() for x in val
+                        ):
+                            missing_fields.append(field)
+                    else:
+                        if not isinstance(val, str) or not val.strip():
+                            missing_fields.append(field)
+                if missing_fields:
+                    counts["missing_base_fields"] += 1
+                    warnings.append(
+                        {
+                            "code": "missing_base_fields",
+                            "path": rel_path,
+                            "detail": f"missing base frontmatter field(s): {', '.join(missing_fields)}",
+                        }
+                    )
+
+        if not is_index and node["verified"] is None and not ("verified" in meta and meta["verified"] is not None):
+            counts["missing_provenance"] += 1
+            warnings.append(
+                {
+                    "code": "missing_provenance",
+                    "path": rel_path,
+                    "detail": "missing OKF v0.2 verified provenance",
+                }
+            )
+
+        # 2. Relative Markdown link integrity
+        file_dir = node["_abs_file"].parent
+        file_dir_str = str(file_dir)
+        seen_broken: set[str] = set()
+        for raw_link in node["_raw_links"]:
+            if raw_link in seen_broken:
+                continue
+            norm_path = os.path.normpath(os.path.join(file_dir_str, raw_link))
+            if norm_path in nodes_by_abs:
+                continue
+            try:
+                target_abs = (file_dir / raw_link).resolve()
+                st = os.stat(target_abs)
+                if stat.S_ISREG(st.st_mode):
+                    continue
+            except OSError as exc:
+                if _is_permission_oserror(exc):
+                    continue
+            seen_broken.add(raw_link)
+            counts["broken_links"] += 1
+            errors.append(
+                {
+                    "code": "broken_link",
+                    "path": rel_path,
+                    "detail": raw_link,
+                }
+            )
+
+        # 3. Local sources existence check
+        seen_missing_src: set[str] = set()
+        for src in node["sources"]:
+            raw_res = src.get("resource", "")
+            if not raw_res or "://" in raw_res or raw_res.startswith("mailto:") or raw_res in seen_missing_src:
+                continue
+            try:
+                res_abs = (project_root / raw_res).resolve()
+                if not res_abs.is_relative_to(project_root):
+                    seen_missing_src.add(raw_res)
+                    counts["missing_sources"] += 1
+                    errors.append(
+                        {
+                            "code": "missing_source",
+                            "path": rel_path,
+                            "detail": f"source outside project root: {raw_res}",
+                        }
+                    )
+                    continue
+                os.stat(res_abs)
+            except OSError as exc:
+                if _is_permission_oserror(exc):
+                    continue
+                seen_missing_src.add(raw_res)
+                counts["missing_sources"] += 1
+                errors.append(
+                    {
+                        "code": "missing_source",
+                        "path": rel_path,
+                        "detail": raw_res,
+                    }
+                )
+
+        # 4. Staleness telemetry
+        if node["stale"]:
+            counts["stale_pages"] += 1
+            reason = node["stale_reason"] or "stale"
+            if "source modified after verified.at" in reason:
+                stale_by_cause["source_modified"] += 1
+            if "stale_after expired" in reason:
+                stale_by_cause["stale_after_expired"] += 1
+            if "deprecated" in reason:
+                stale_by_cause["deprecated"] += 1
+            warnings.append(
+                {
+                    "code": "stale_page",
+                    "path": rel_path,
+                    "detail": reason,
+                }
+            )
+
+        # 5. Orphan page check (against full readable wiki link graph)
+        if (
+            len(nodes) > 1
+            and not is_index
+            and node["_abs_file"].name not in ORPHAN_EXEMPT_NAMES
+            and len(node["_in_ids"]) == 0
+        ):
+            counts["orphan_pages"] += 1
+            warnings.append(
+                {
+                    "code": "orphan_page",
+                    "path": rel_path,
+                    "detail": "no incoming wiki links",
+                }
+            )
+
+    provenance_pct = (
+        round(100.0 * with_verified_count / non_index_count, 1) if non_index_count > 0 else 100.0
+    )
+    passed = (
+        len(errors) == 0
+        and not (fail_on_stale and counts["stale_pages"] > 0)
+        and not (strict and len(warnings) > 0)
+    )
+
+    return {
+        "root": abs_wiki_root.name,
+        "checked_pages": len(checked_nodes),
+        "passed": passed,
+        "strict": strict,
+        "fail_on_stale": fail_on_stale,
+        "summary": {
+            "errors": len(errors),
+            "warnings": len(warnings),
+            **counts,
+            "stale_by_cause": stale_by_cause,
+            "provenance_coverage_pct": provenance_pct,
+        },
+        "errors": errors,
+        "warnings": warnings,
+    }
+
+
 def _format_overview_text(catalog: Dict[str, Any]) -> str:
     lines = [
         f"OpenWiki Overview ({catalog['root']}): {catalog['total']} pages "
@@ -1226,6 +1529,30 @@ def _format_search_text(data: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _format_check_text(report: Dict[str, Any]) -> str:
+    s = report["summary"]
+    verdict = "PASS" if report["passed"] else "FAIL"
+    lines = [
+        f"OpenWiki Check ({report['root']}): {verdict} "
+        f"({report['checked_pages']} pages, {s['errors']} errors, "
+        f"{s['warnings']} warnings, {s['stale_pages']} stale, "
+        f"provenance={s['provenance_coverage_pct']:.1f}%)"
+    ]
+    lines.append(f"Errors ({s['errors']}):")
+    if report["errors"]:
+        for item in report["errors"]:
+            lines.append(f"  - [{item['code']}] {item['path']}: {item['detail']}")
+    else:
+        lines.append("  (none)")
+    lines.append(f"Warnings ({s['warnings']}):")
+    if report["warnings"]:
+        for item in report["warnings"]:
+            lines.append(f"  - [{item['code']}] {item['path']}: {item['detail']}")
+    else:
+        lines.append("  (none)")
+    return "\n".join(lines)
+
+
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Permission-safe OpenWiki OKF v0.2 frontmatter, link-graph, and scout CLI."
@@ -1256,6 +1583,19 @@ def build_arg_parser() -> argparse.ArgumentParser:
     nb.add_argument("target", help="Target page path or OpenWiki node ID")
     nb.add_argument("--root", default=argparse.SUPPRESS, help="OpenWiki root directory")
     nb.add_argument("--json", action="store_true", help="Emit structured JSON output")
+
+    ck = subparsers.add_parser("check", help="Validate OpenWiki links, OKF v0.2 frontmatter, sources, and staleness")
+    ck.add_argument(
+        "root_path",
+        nargs="?",
+        default=None,
+        help="Optional positional OpenWiki root directory alias for --root",
+    )
+    ck.add_argument("--root", default=argparse.SUPPRESS, help="OpenWiki root directory")
+    ck.add_argument("--section", default=None, help="Filter to a subdirectory section (e.g. caveats)")
+    ck.add_argument("--strict", action="store_true", help="Fail (exit 1) on warnings as well as errors")
+    ck.add_argument("--fail-on-stale", action="store_true", help="Fail (exit 1) if any checked page is stale")
+    ck.add_argument("--json", action="store_true", help="Emit structured JSON output")
 
     return parser
 
@@ -1311,6 +1651,21 @@ def main(argv: Optional[List[str]] = None) -> int:
         else:
             print(_format_neighbors_text(data))
         return 0
+
+    if args.command == "check":
+        if explicit_root is None and args.root_path:
+            resolved_root = args.root_path
+        report = check_wiki(
+            wiki_root=resolved_root,
+            section=args.section,
+            strict=args.strict,
+            fail_on_stale=args.fail_on_stale,
+        )
+        if args.json:
+            print(json.dumps(report, indent=2))
+        else:
+            print(_format_check_text(report))
+        return 0 if report["passed"] else 1
 
     return 1
 

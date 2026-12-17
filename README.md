@@ -21,7 +21,7 @@
 
 ---
 
-Modern coding agents write code fast and accumulate architectural drift, forgotten constraints, and context rot just as fast. **Six Pillars** separates every repo into a durable **Control Plane** on `main` (specs, task dependency DAG, institutional memory) and an isolated **Execution Sandbox** in git worktrees (micro-plan + TDD + PII-gated commits), anchored by a 7-step anti-bloat ladder.
+Modern coding agents write code fast and accumulate architectural drift, forgotten constraints, and context rot just as fast. **Six Pillars** pairs a **Control Plane** on `main` (specs, task DAG, and a source-coupled `openwiki/` with staleness tracking and `wiki_scout.py` retrieval) with an isolated **Execution Sandbox** in git worktrees (micro-plan + TDD + PII-gated commits), anchored by a 7-step anti-bloat ladder.
 
 *In daily use across long-lived personal repositories and professional multi-team engineering environments.*
 
@@ -100,13 +100,16 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 
 </details>
 
+- **Fast path:** Typos, docs, and isolated single-file fixes without schema or invariant changes skip worktrees (`focused check + wiki_scout.py check + git-commit`).
+- **Deterministic checks:** `wiki_scout.py check` enforces link, frontmatter, and staleness hygiene in CI; pair `git-commit` with `gitleaks` / `pre-commit` for deterministic secret scanning.
+
 ---
 
 ## Trade-Offs & When NOT to Use This
 
 | ✓ Use Six Pillars when... | × Skip Six Pillars when... |
 | :--- | :--- |
-| Your repo will survive **5+ agent sessions**, multiple features, or multiple engineers/agents. | You are building a throwaway script, one-shot prototype, or `< 500` LOC utility that fits in one context window. |
+| Your repo will survive **5+ agent sessions**, multiple features, or multiple engineers/agents. | You are building a throwaway script or one-shot prototype where losing implicit invariants across future sessions carries little cost. |
 | Architectural invariants, edge cases, and subtle caveats must stay intact across months of iteration. | Speed of the first throwaway draft matters more than long-term maintainability. |
 
 - **Token & time cost:** Slightly higher upfront while specs and `openwiki/` are empty. As the repo grows, it usually drops below ad-hoc coding because agents find context directly and need fewer, shorter correction loops.
@@ -132,7 +135,7 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 ├── openwiki/                 # OKF v0.2 wiki charter (INSTRUCTIONS.md)
 └── .agents/
     ├── rules/AGENTS.md       # Symlink -> ../../AGENTS.md
-    └── skills/               # 14 Agent Skills + stdlib wiki_scout.py
+    └── skills/               # 14 Agent Skills + stdlib wiki_scout.py (overview, search, neighbors, check)
 ```
 
 <details>

@@ -74,7 +74,7 @@ Validates an implemented OpenSpec change across **four dimensions**:
 ### 4. OpenWiki Encyclopedic Completeness & Primary-Source Fidelity Check
 - Check Epic notes (`bd show "<EPIC_ID>"`), primary repository sources (notes, data, research, code), and implementation diffs to verify what is in — or must be written to — **OpenWiki (`openwiki/`)**:
   - **Primary-Source Fidelity:** Are all domain concepts, research notes, events, entities, quantitative metrics, and ideas/theses accurately synthesized without speaker/author attribution inversions or lossy omissions?
-  - **OKF v0.2 & Claims Integrity:** Do all concept pages have double-quoted YAML frontmatter (`type`, `title`, `description`, `tags`), zero `openwiki_generated: true` fallback flags (`grep -rn "openwiki_generated" openwiki/`), and zero broken relative `.md` links?
+  - **OKF v0.2 & Claims Integrity (Deterministic Gate):** Run `python3 .agents/skills/openwiki/scripts/wiki_scout.py check --root openwiki` (non-zero exit on broken relative `.md` links, malformed YAML frontmatter, invalid `status`, missing local `sources:`, or `openwiki_generated: true` fallbacks; optionally add `--fail-on-stale` or `--strict`). Flag structural errors as **CRITICAL** and unexpected stale pages as **WARNING**.
   - **System & Institutional Memory (When Applicable):** Are new or updated architecture pages, decisions (ADRs), caveats/gotchas, or runbooks identified for sync during `opsx-archive` / `opsx-bulk-archive`? (Non-code projects should verify relevant domain sections instead.)
 
 ---

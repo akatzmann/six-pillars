@@ -52,6 +52,7 @@ Automates the process of creating a git commit:
    - Carefully make sure that the diff contains no absolute paths, secrets or PII data.
    - If the diff contains any such data, stop immediately and ask the user how to continue.
    - Provide useful options together with a recommendation on how to proceed, but also allow free text input.
+   - *Optional deterministic pairing:* In security-sensitive repositories, pair this agentic diff audit with a standard `gitleaks` / `pre-commit` secret-scanning hook so credential hygiene is enforced deterministically as well.
 5. **Cluster Changes**
    - Carefully read and understand the changes in the diff.
    - If the changes are complex or unclear, first, try reading the relevant codebase files to understand the changes.

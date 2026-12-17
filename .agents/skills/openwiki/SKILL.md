@@ -154,6 +154,7 @@ Use a two-phase **non-destructive radar orientation followed by lossless full-pa
      python3 .agents/skills/openwiki/scripts/wiki_scout.py overview --root openwiki [--section caveats] [--stale-only]
      python3 .agents/skills/openwiki/scripts/wiki_scout.py search "<natural-language or keyword query>" [--section architecture]
      python3 .agents/skills/openwiki/scripts/wiki_scout.py neighbors openwiki/caveats/<slug>.md
+     python3 .agents/skills/openwiki/scripts/wiki_scout.py check --root openwiki [--fail-on-stale] [--strict] [--json]
      # Fallback only (regex, punctuation, or exact-literal patterns inside openwiki/):
      rg -n "<regex_or_exact_literal>" openwiki/
      ```
@@ -184,12 +185,11 @@ Use whenever syncing new project knowledge, updating system architecture, or res
    - Update directory `index.md` files in affected subdirectories to list new files.
    - If `.last-update.json` exists, update timestamp and status to `"complete"`.
 5. **Step 5: Integrity Verification**
-   - Run verification checks:
+   - Run deterministic verification checks (non-zero exit on broken relative links, malformed frontmatter, invalid `status`, `openwiki_generated: true` fallbacks, or dead local `sources:`; pass `--fail-on-stale` or `--strict` for CI):
      ```bash
-     rg -n "openwiki_generated" openwiki/                                                          # Must return 0 matches
-     python3 .agents/skills/openwiki/scripts/wiki_scout.py overview --root openwiki --stale-only   # Verify 0 unexpected stale pages
+     python3 .agents/skills/openwiki/scripts/wiki_scout.py check --root openwiki --fail-on-stale
      ```
-   - Verify zero broken relative `.md` links and POSIX trailing newlines (`\n`) across all updated pages.
+   - Verify POSIX trailing newlines (`\n`) across all updated pages.
 
 ---
 
@@ -205,7 +205,7 @@ Use whenever syncing new project knowledge, updating system architecture, or res
 2. If work inside the worktree uncovers new domain insights, tricky edge cases, platform quirks, or architectural invariants, include them in the subagent's completion report under **`Discovered OpenWiki Knowledge / Caveats / ADRs`**.
 
 ### During `opsx-verify` (Integrity Audit)
-1. Audit `openwiki/` against primary repository sources (assisted by `rg -n "openwiki_generated" openwiki/` and `python3 .agents/skills/openwiki/scripts/wiki_scout.py overview --root openwiki`) to verify zero speaker/author attribution inversions, zero omitted domain topics, zero broken internal links, and zero `openwiki_generated: true` fallback frontmatter flags.
+1. Audit `openwiki/` against primary repository sources using `python3 .agents/skills/openwiki/scripts/wiki_scout.py check --root openwiki` (plus `overview` / `neighbors` as needed) to verify zero speaker/author attribution inversions, zero omitted domain topics, zero broken internal links, zero missing local `sources:`, and zero `openwiki_generated: true` fallback frontmatter flags.
 
 ### During `opsx-archive` & `opsx-bulk-archive` (Lifecycle Handoff to Update Mode B)
 1. The archiving skill invokes the `openwiki` skill in **Mode B (Update Protocol)**, handing over the completed change context, design decisions, and newly discovered ADRs/caveats.
