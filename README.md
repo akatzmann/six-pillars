@@ -100,7 +100,7 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 
 </details>
 
-- **Fast path:** Typos, docs, and isolated single-file fixes without schema or invariant changes skip worktrees (`focused check + wiki_scout.py check + git-commit`).
+- **Fast path:** Typos, docs, and isolated single-file fixes without schema, boundary, or invariant changes skip OpenSpec/Beads ceremony (lightweight worktree + focused check + `wiki_scout.py check` + `git-commit`).
 - **Deterministic checks:** `wiki_scout.py check` enforces link, frontmatter, and staleness hygiene in CI; pair `git-commit` with `gitleaks` / `pre-commit` for deterministic secret scanning.
 
 ---

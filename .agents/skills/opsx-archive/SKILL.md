@@ -78,6 +78,7 @@ Invoke the **[`openwiki`](../openwiki/SKILL.md)** skill in **Mode B (Update Prot
 2. **Pass Discovered Institutional Memory:** Hand over any architectural decisions to record as ADRs (`openwiki/adr/`), non-obvious gotchas or invariants (`openwiki/caveats/`), or operational playbooks (`openwiki/runbooks/`).
 3. **Execute Update Protocol:** The `openwiki` skill applies the appropriate Multi-Archetype Quality Contract (Archetype A for code/systems, Archetype B for research/domain, Archetype C for theses), synchronizes `openwiki/quickstart.md` routing and directory `index.md` files, and audits frontmatter and link integrity.
 4. **POSIX EOF Newline Hygiene:** Ensure all created ADRs (`openwiki/adr/`), caveats (`openwiki/caveats/`), and updated architecture files terminate with a single trailing newline (`\n`) to prevent IDE auto-formatters from creating dirty working tree diffs post-commit.
+5. **Post-Update Integrity Gate:** Run `python3 .agents/skills/openwiki/scripts/wiki_scout.py check --root openwiki --fail-on-stale` before Step 5 (`git-commit`) to confirm zero broken links, zero invalid frontmatter/sources, and zero unresolved stale pages after the OpenWiki update.
 
 ---
 
