@@ -1166,6 +1166,23 @@ def search_pages(
                 for n in candidates
             ],
         )
+        def _rank_or_by_coordination(or_rows: List[Tuple[Any, ...]]) -> List[Tuple[Any, ...]]:
+            lower_toks = [t.lower() for t in tokens]
+            scored: List[Tuple[int, float, int, Tuple[Any, ...]]] = []
+            for idx, row in enumerate(or_rows):
+                node = by_path.get(row[0])
+                if node is None:
+                    cov = 0
+                else:
+                    blob = (
+                        f"{node['title']} {' '.join(node['tags'])} "
+                        f"{node['description']} {node['_body']}"
+                    ).lower()
+                    cov = sum(1 for tok in lower_toks if tok in blob)
+                scored.append((-cov, float(row[1]), idx, row))
+            scored.sort(key=lambda item: (item[0], item[1], item[2]))
+            return [item[3] for item in scored]
+
         if explicit_or and len(quoted) > 1:
             rows = conn.execute(sql_query, (or_expr, int(limit))).fetchall()
             match_mode = "OR" if rows else "NONE"
@@ -1173,9 +1190,19 @@ def search_pages(
             rows = conn.execute(sql_query, (and_expr, int(limit))).fetchall()
             match_mode = "AND" if rows else "NONE"
             if not rows and len(quoted) > 1:
-                rows = conn.execute(sql_query, (or_expr, int(limit))).fetchall()
+                or_candidates = conn.execute(sql_query, (or_expr, max(int(limit) * 5, 50))).fetchall()
+                rows = _rank_or_by_coordination(or_candidates)[: int(limit)]
                 if rows:
                     match_mode = "OR"
+            elif rows and len(rows) < int(limit) and len(quoted) >= 4:
+                seen_paths = {r[0] for r in rows}
+                or_candidates = conn.execute(sql_query, (or_expr, max(int(limit) * 5, 50))).fetchall()
+                backfill = [
+                    r for r in _rank_or_by_coordination(or_candidates) if r[0] not in seen_paths
+                ]
+                if backfill:
+                    rows = (rows + backfill)[: int(limit)]
+                    match_mode = "AND+OR"
     finally:
         conn.close()
 
