@@ -548,6 +548,7 @@ def _evaluate_staleness(
     now_utc: datetime,
     git_cache: Dict[str, Optional[datetime]],
     dirty_paths: Optional[set[str]] = None,
+    page_git_dt: Optional[datetime] = None,
 ) -> Tuple[bool, Optional[str]]:
     reasons: List[str] = []
 
@@ -583,7 +584,14 @@ def _evaluate_staleness(
             git_dt = _git_last_commit_utc(project_root, rel_res, git_cache) if has_git else None
             if git_dt is not None:
                 if git_dt > verified_dt:
-                    reasons.append(f"source modified after verified.at: {rel_res}")
+                    # Allow same-commit atomic code+wiki updates where verified.at was stamped just before git commit
+                    same_commit_grace = (
+                        page_git_dt is not None
+                        and page_git_dt >= git_dt
+                        and (git_dt - verified_dt).total_seconds() <= 300.0
+                    )
+                    if not same_commit_grace:
+                        reasons.append(f"source modified after verified.at: {rel_res}")
                 elif dirty_paths and rel_res in dirty_paths and res_mtime > verified_epoch:
                     reasons.append(f"source modified after verified.at (uncommitted): {rel_res}")
             elif res_mtime > verified_epoch and res_mtime > page_mtime + 60.0:
@@ -732,14 +740,16 @@ def _apply_staleness(
         return
 
     needed_paths: set[str] = set()
+    page_rel_paths: Dict[int, str] = {}
     if has_git:
-        for node in target_nodes:
+        for idx, node in enumerate(target_nodes):
             verified = node.get("verified")
             sources = node.get("sources")
             if not verified or not sources:
                 continue
             if _parse_iso_utc(verified["at"]) is None:
                 continue
+            added_source = False
             for src in sources:
                 raw_res = src.get("resource", "")
                 if not raw_res or "://" in raw_res or raw_res.startswith("mailto:"):
@@ -748,20 +758,28 @@ def _apply_staleness(
                     res_abs = (project_root / raw_res).resolve()
                     if res_abs.is_relative_to(project_root) and res_abs.is_file():
                         needed_paths.add(res_abs.relative_to(project_root).as_posix())
+                        added_source = True
                 except OSError as exc:
                     if _is_ignorable_oserror(exc):
                         continue
                     raise
+            if added_source:
+                abs_file = node.get("_abs_file")
+                if isinstance(abs_file, Path) and abs_file.is_relative_to(project_root):
+                    p_rel = abs_file.relative_to(project_root).as_posix()
+                    page_rel_paths[idx] = p_rel
+                    needed_paths.add(p_rel)
 
     git_cache: Dict[str, Optional[datetime]] = (
         _batch_git_last_commit_utc(project_root, needed_paths) if (has_git and needed_paths) else {}
     )
     dirty_paths: set[str] = (
-        _batch_git_dirty_paths(project_root, needed_paths)
+        _batch_git_dirty_paths(project_root, needed_paths - set(page_rel_paths.values()))
         if (check_uncommitted and has_git and needed_paths)
         else set()
     )
-    for node in target_nodes:
+    for idx, node in enumerate(target_nodes):
+        p_rel = page_rel_paths.get(idx)
         stale, stale_reason = _evaluate_staleness(
             status=node["status"],
             superseded_by=node["superseded_by"],
@@ -774,6 +792,7 @@ def _apply_staleness(
             now_utc=now_utc,
             git_cache=git_cache,
             dirty_paths=dirty_paths,
+            page_git_dt=git_cache.get(p_rel) if p_rel else None,
         )
         node["stale"] = stale
         node["stale_reason"] = stale_reason
