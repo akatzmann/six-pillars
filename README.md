@@ -21,7 +21,7 @@
 
 ---
 
-Modern coding agents write code fast and accumulate architectural drift, forgotten constraints, and context rot just as fast. **Six Pillars** pairs a **Control Plane** on `main` (specs, task DAG, and a source-coupled `openwiki/` with staleness tracking and `wiki_scout.py` retrieval) with an isolated **Execution Sandbox** in git worktrees (micro-plan + TDD + PII-gated commits), anchored by a 7-step anti-bloat ladder.
+Most AI coding setups get harder to work with every week. **Six Pillars** is a drop-in repo template that keeps your codebase clean and your agent sharp: specs and a self-maintaining wiki live on `main`, while code changes run test-first in isolated git worktrees.
 
 *In daily use across long-lived personal repositories and professional multi-team engineering environments.*
 
