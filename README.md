@@ -151,6 +151,7 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 
 - **Older Claude Code (`< v2.1.277`) or repos with an existing `CLAUDE.md`:** Add `@AGENTS.md` to `CLAUDE.md` at the repo root (Claude Code uses `AGENTS.md` only as a fallback when no `CLAUDE.md` exists).
 - **Windows clones:** `.agents/rules/AGENTS.md` is a relative symlink to `../../AGENTS.md`. Clone with `git clone -c core.symlinks=true <url>` (or delete `.agents/rules/AGENTS.md` if your agent already loads root `AGENTS.md`).
+- **Privacy / air-gapped environments:** This template makes zero network calls itself; to also opt out of upstream CLI telemetry (`openspec` / `openwiki`), set `export DO_NOT_TRACK=1`.
 
 ---
 
