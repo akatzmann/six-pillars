@@ -116,6 +116,34 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 
 ---
 
+## Proof Points & Reproducibility
+
+Measured with bundled stdlib [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py) and [`bench_retrieval.py`](.agents/skills/openwiki/scripts/bench_retrieval.py) (zero external dependencies):
+
+1. **Production Dogfood Scale (Private Repositories):**
+   - Flagship multi-user agent daemon (**`810` commits, `94` archived OpenSpec changes, `45` content wiki pages** incl. `27` ADRs and `12` caveats): **`0` structural errors, `0` broken links, `0` stale pages**.
+   - Companion containerized stack (**`269` commits, `33` archived changes, `100%` OKF v0.2 provenance**): **`0` / `0` / `0`**.
+   - Across `10` active Six-Pillar repositories (`1,771` commits, `185` archived spec changes, `119` project wiki pages): **`0` errors, `0` broken links, `0` stale pages**.
+2. **Archived-Change Retrieval Benchmark (`n = 94` Single-Change Proposals Across 10 Repos):**
+   - Ground truth = `openwiki/` pages git-committed alongside each archived `proposal.md` (excluding multi-change bulk-archive commits):
+
+   | Method | R@1 | R@3 | R@5 | MRR | Median (P10-P90) |
+   | :--- | :---: | :---: | :---: | :---: | :---: |
+   | **`wiki_scout.py search` (stdlib FTS5/BM25)** | **0.73** | **0.88** | **0.91** | **0.81** | **72 ms** (`52-171 ms`) |
+   | Tuned count-ranked `rg` OR | 0.71 | 0.86 | 0.91 | 0.80 | 7 ms (`6-9 ms`) |
+   | Literal `rg` | 0.00 | 0.00 | 0.00 | 0.00 | 7 ms (`6-8 ms`) |
+
+   - Zero vector database and zero embeddings: beats tuned multi-token regex grep on `R@1`, `R@3`, and `MRR` while also returning staleness status, match line hints, and 1-hop graph links (`P5-P95: 51-178 ms`, cold CLI round-trip).
+3. **Public 2-Minute Reference (`akatzmann/ai-sentinel`):**
+   - Small, publicly inspectable walkthrough (`52` commits, `6` archived changes, `5` checked wiki pages with `100%` OKF v0.2 provenance, `0` errors / `0` warnings / `0` stale pages, `68` tests, live [GitHub Pages wiki graph](https://akatzmann.github.io/ai-sentinel/wiki/)).
+   - Reproduce the structural audit or retrieval benchmark on `ai-sentinel` or your own repository in one command:
+     ```bash
+     python3 .agents/skills/openwiki/scripts/wiki_scout.py check --json
+     python3 .agents/skills/openwiki/scripts/bench_retrieval.py
+     ```
+
+---
+
 ## Under the Hood: Two-Plane Architecture
 
 <p align="center">
@@ -135,7 +163,7 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 ├── openwiki/                 # OKF v0.2 wiki charter (INSTRUCTIONS.md)
 └── .agents/
     ├── rules/AGENTS.md       # Symlink -> ../../AGENTS.md
-    └── skills/               # 14 Agent Skills + stdlib wiki_scout.py (overview, search, neighbors, check)
+    └── skills/               # 14 Agent Skills + stdlib wiki_scout.py & bench_retrieval.py
 ```
 
 <details>
