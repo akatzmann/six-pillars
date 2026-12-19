@@ -125,18 +125,51 @@ Measured with bundled stdlib [`wiki_scout.py`](.agents/skills/openwiki/scripts/w
 - Companion containerized stack (**`269` commits, `33` archived changes, `100%` OKF v0.2 provenance**): **`0` / `0` / `0`**.
 - Across `10` active Six-Pillar repositories (`1,771` commits, `185` archived spec changes, `119` project wiki pages): **`0` errors, `0` broken links, `0` stale pages**.
 
-### 2. Archived-Change Retrieval Benchmark (`n = 94` Single-Change Proposals Across 10 Repos)
-Ground truth = `openwiki/` pages git-committed alongside each archived `proposal.md` (excluding multi-change bulk-archive commits; best per metric in **bold**):
+### 2. Pinpointing Specific ADRs & Caveats (`n = 68` Archived Changes Across 10 Repos)
+Ground truth = specific `openwiki/adr/` and `openwiki/caveats/` pages git-committed alongside each archived `proposal.md` (excluding multi-change bulk-archive commits and hub/overview pages; best per column in **bold**):
 
-| Method | All Pages (`n = 94`) `R@1 / R@3 / R@5 / MRR` | Specific ADR & Caveat (`n = 68`) `R@1 / R@3 / R@5 / MRR` | Larger Wikis `>= 25p` (`n = 49`) `R@1 / R@3 / R@5 / MRR` | Returned in 1 Call |
-| :--- | :---: | :---: | :---: | :--- |
-| `wiki_scout.py search` (stdlib FTS5/BM25) | **0.81** / 0.89 / **0.97** / **0.87** | **0.40** / **0.79** / **0.90** / **0.61** | **0.78** / **0.88** / **0.94** / **0.84** | BM25 + Porter stemming, live git staleness, match line hints, 1-hop graph links |
-| `rg -i -c` (OR, hit-count sorted) | 0.71 / **0.90** / 0.95 / 0.82 | 0.15 / 0.65 / 0.76 / 0.43 | 0.69 / 0.82 / 0.90 / 0.78 | Raw line-hit counts only (large hub docs bury specific ADRs and caveats) |
-| `rg -i -l` (OR, default file list) | 0.23 / 0.40 / 0.54 / 0.37 | 0.07 / 0.26 / 0.43 / 0.23 | 0.02 / 0.08 / 0.16 / 0.12 | Unranked file paths only |
-| `rg -F` (literal phrase) | 0.00 / 0.00 / 0.00 / 0.00 | 0.00 / 0.00 / 0.00 / 0.00 | 0.00 / 0.00 / 0.00 / 0.00 | Exact substring matches only |
+| Method | Top-1 (`R@1`) | Top-3 (`R@3`) | Top-5 (`R@5`) | Git Staleness | Line Hints & Links |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `wiki_scout.py search` (stdlib FTS5/BM25) | **40%** | **79%** | **90%** | **✓** | **✓** |
+| `rg -i -c` (OR, hit-count sorted) | 15% | 65% | 76% | × | × |
+| `rg -i -l` (OR, default file list) | 7% | 26% | 43% | × | × |
+| `rg -F` (literal phrase) | 0% | 0% | 0% | × | × |
 
-- **Why this matters for agents:** Raw `rg` hit counts favor long overview/hub files over short, high-signal decision records and caveats. On **specific ADR & caveat discovery (`n = 68`)**, `wiki_scout.py` achieves **2.7x higher `R@1` (`0.40` vs. `0.15`)**, **`+14 pts` `R@3` / `R@5` (`0.79` / `0.90`)**, and **`+18 pts` `MRR` (`0.61` vs. `0.43`)** with zero vector database and zero embeddings.
-- **Latency in context:** Cold CLI round-trip is **`84 ms` median** (`P10-P90: 63-233 ms`, `P5-P95: 61-241 ms`; `~220 ms` on `100+`-file multi-vault wikis including live `git` staleness checks) - under `1%` of a single LLM turn, while replacing multiple `3-15 s` grep + `git log` + frontmatter tool loops.
+Raw `rg` hit counts favor long overview/hub files over short decision records and caveats. `wiki_scout.py` achieves **2.7x higher Top-1 precision** on ADRs and caveats with zero vector DB or embeddings (`84 ms` median cold CLI call, including live `git` staleness checks).
+
+<details>
+<summary><strong>Full benchmark breakdown (All Pages, Pinpointing ADRs &amp; Caveats, Larger Wikis &gt;= 25p, MRR &amp; latency)</strong></summary>
+
+#### All Matching Project Pages (`n = 94`)
+
+| Method | R@1 | R@3 | R@5 | MRR | Median (P10-P90) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `wiki_scout.py search` (FTS5/BM25) | **0.81** | 0.89 | **0.97** | **0.87** | 83.7 ms (`63.4-233.0 ms`) |
+| `rg -i -c` (OR, hit-count sorted) | 0.71 | **0.90** | 0.95 | 0.82 | 7.4 ms (`6.6-8.6 ms`) |
+| `rg -i -l` (OR, default file list) | 0.23 | 0.40 | 0.54 | 0.37 | 7.7 ms (`6.9-9.0 ms`) |
+| `rg -F` (literal phrase) | 0.00 | 0.00 | 0.00 | 0.00 | **7.3 ms** (`6.3-8.2 ms`) |
+
+#### Pinpointing Specific ADRs & Caveats, excl. hub pages (`n = 68`)
+
+| Method | R@1 | R@3 | R@5 | MRR | Median (P10-P90) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `wiki_scout.py search` (FTS5/BM25) | **0.40** | **0.79** | **0.90** | **0.61** | 211.6 ms (`72.4-233.6 ms`) |
+| `rg -i -c` (OR, hit-count sorted) | 0.15 | 0.65 | 0.76 | 0.43 | **7.5 ms** (`6.9-8.7 ms`) |
+| `rg -i -l` (OR, default file list) | 0.07 | 0.26 | 0.43 | 0.23 | 7.9 ms (`7.0-9.1 ms`) |
+| `rg -F` (literal phrase) | 0.00 | 0.00 | 0.00 | 0.00 | **7.5 ms** (`6.2-8.2 ms`) |
+
+#### Larger Wikis `>= 25` Project Pages (`n = 49`)
+
+| Method | R@1 | R@3 | R@5 | MRR | Median (P10-P90) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `wiki_scout.py search` (FTS5/BM25) | **0.78** | **0.88** | **0.94** | **0.84** | 221.7 ms (`73.6-240.5 ms`) |
+| `rg -i -c` (OR, hit-count sorted) | 0.69 | 0.82 | 0.90 | 0.78 | 7.6 ms (`7.0-8.7 ms`) |
+| `rg -i -l` (OR, default file list) | 0.02 | 0.08 | 0.16 | 0.12 | 8.1 ms (`7.1-9.2 ms`) |
+| `rg -F` (literal phrase) | 0.00 | 0.00 | 0.00 | 0.00 | **7.5 ms** (`6.6-8.3 ms`) |
+
+*`P5-P95` cold CLI latency for `wiki_scout.py search`: `61.1-240.8 ms` across all 94 queries (`73.2-243.8 ms` on `100+`-file multi-vault wikis including live `git` staleness checks). Measured with [`bench_retrieval.py`](.agents/skills/openwiki/scripts/bench_retrieval.py).*
+
+</details>
 
 ### 3. Public 2-Minute Reference (`akatzmann/ai-sentinel`)
 - Small, publicly inspectable walkthrough (`52` commits, `6` archived changes, `5` checked wiki pages with `100%` OKF v0.2 provenance, `0` errors / `0` warnings / `0` stale pages, `68` tests, live [GitHub Pages wiki graph](https://akatzmann.github.io/ai-sentinel/wiki/)).
