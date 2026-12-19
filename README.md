@@ -126,15 +126,17 @@ Measured with bundled stdlib [`wiki_scout.py`](.agents/skills/openwiki/scripts/w
 - Across `10` active Six-Pillar repositories (`1,771` commits, `185` archived spec changes, `119` project wiki pages): **`0` errors, `0` broken links, `0` stale pages**.
 
 ### 2. Archived-Change Retrieval Benchmark (`n = 94` Single-Change Proposals Across 10 Repos)
-Ground truth = `openwiki/` pages git-committed alongside each archived `proposal.md` (excluding multi-change bulk-archive commits; best per column in **bold**):
+Ground truth = `openwiki/` pages git-committed alongside each archived `proposal.md` (excluding multi-change bulk-archive commits; best per metric in **bold**):
 
-| Method | R@1 | R@3 | R@5 | MRR | Median (P10-P90) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `wiki_scout.py search` (stdlib FTS5/BM25) | **0.73** | **0.88** | **0.91** | **0.81** | 72 ms (`52-171 ms`) |
-| Tuned count-ranked `rg` OR | 0.71 | 0.86 | **0.91** | 0.80 | **7 ms** (`6-9 ms`) |
-| Literal `rg` | 0.00 | 0.00 | 0.00 | 0.00 | **7 ms** (`6-8 ms`) |
+| Method | All Pages (`n = 94`) `R@1 / R@3 / R@5 / MRR` | Specific ADR & Caveat (`n = 68`) `R@1 / R@3 / R@5 / MRR` | Larger Wikis `>= 25p` (`n = 49`) `R@1 / R@3 / R@5 / MRR` | Returned in 1 Call |
+| :--- | :---: | :---: | :---: | :--- |
+| `wiki_scout.py search` (stdlib FTS5/BM25) | **0.81** / 0.89 / **0.97** / **0.87** | **0.40** / **0.79** / **0.90** / **0.61** | **0.78** / **0.88** / **0.94** / **0.84** | BM25 + Porter stemming, live git staleness, match line hints, 1-hop graph links |
+| `rg -i -c` (OR, hit-count sorted) | 0.71 / **0.90** / 0.95 / 0.82 | 0.15 / 0.65 / 0.76 / 0.43 | 0.69 / 0.82 / 0.90 / 0.78 | Raw line-hit counts only (large hub docs bury specific ADRs and caveats) |
+| `rg -i -l` (OR, default file list) | 0.23 / 0.40 / 0.54 / 0.37 | 0.07 / 0.26 / 0.43 / 0.23 | 0.02 / 0.08 / 0.16 / 0.12 | Unranked file paths only |
+| `rg -F` (literal phrase) | 0.00 / 0.00 / 0.00 / 0.00 | 0.00 / 0.00 / 0.00 / 0.00 | 0.00 / 0.00 / 0.00 / 0.00 | Exact substring matches only |
 
-Zero vector database and zero embeddings: beats tuned multi-token regex grep on `R@1`, `R@3`, and `MRR` while also returning staleness status, match line hints, and 1-hop graph links (`P5-P95: 51-178 ms`, cold CLI round-trip).
+- **Why this matters for agents:** Raw `rg` hit counts favor long overview/hub files over short, high-signal decision records and caveats. On **specific ADR & caveat discovery (`n = 68`)**, `wiki_scout.py` achieves **2.7x higher `R@1` (`0.40` vs. `0.15`)**, **`+14 pts` `R@3` / `R@5` (`0.79` / `0.90`)**, and **`+18 pts` `MRR` (`0.61` vs. `0.43`)** with zero vector database and zero embeddings.
+- **Latency in context:** Cold CLI round-trip is **`84 ms` median** (`P10-P90: 63-233 ms`, `P5-P95: 61-241 ms`; `~220 ms` on `100+`-file multi-vault wikis including live `git` staleness checks) - under `1%` of a single LLM turn, while replacing multiple `3-15 s` grep + `git log` + frontmatter tool loops.
 
 ### 3. Public 2-Minute Reference (`akatzmann/ai-sentinel`)
 - Small, publicly inspectable walkthrough (`52` commits, `6` archived changes, `5` checked wiki pages with `100%` OKF v0.2 provenance, `0` errors / `0` warnings / `0` stale pages, `68` tests, live [GitHub Pages wiki graph](https://akatzmann.github.io/ai-sentinel/wiki/)).
