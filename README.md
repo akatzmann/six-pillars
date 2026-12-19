@@ -67,6 +67,17 @@ Integrate https://github.com/akatzmann/six-pillars into this project.
 
 </details>
 
+<details>
+<summary><strong>Staying up to date (pull-only, zero auto-checks)</strong></summary>
+
+- **Release notifications:** Click **Watch -> Custom -> Releases** on GitHub.
+- **Upgrade an existing repo on demand:** Paste one line into your coding agent:
+  ```text
+  Check https://github.com/akatzmann/six-pillars for newer releases and show a diff before applying updates.
+  ```
+
+</details>
+
 ---
 
 ## Workflow
@@ -137,7 +148,7 @@ Ground truth = specific `openwiki/adr/` and `openwiki/caveats/` pages git-commit
 | `rg -i -l` (OR, default file list) | 7% | 26% | 43% | × | × |
 | `rg -F` (literal phrase) | 0% | 0% | 0% | × | × |
 
-Raw `rg` hit counts favor long overview/hub files over short decision records and caveats. `wiki_scout.py` achieves **2.7x higher Top-1 precision** on ADRs and caveats with zero vector DB or embeddings (`~84 ms` median across all 94 queries, `~212 ms` on `100+`-file wikis, including live `git` staleness checks).
+Raw `rg` hit counts favor long overview/hub files over short decision records and caveats. `wiki_scout.py` achieves **2.7x higher Top-1 precision** on ADRs and caveats with zero vector DB or embeddings (`~84 ms` median across the cohort, `~212 ms` on `100+`-file wikis, while checking each page's freshness against `git` history).
 
 <details>
 <summary><strong>Full benchmark breakdown (All Pages, Pinpointing ADRs &amp; Caveats, Larger Wikis &gt;= 25p, MRR &amp; latency)</strong></summary>
@@ -174,7 +185,7 @@ Raw `rg` hit counts favor long overview/hub files over short decision records an
 </details>
 
 ### 3. Public 2-Minute Reference (`akatzmann/ai-sentinel`)
-- Small, publicly inspectable walkthrough (`52` commits, `6` archived changes, `5` checked wiki pages with `100%` OKF v0.2 provenance, `0` errors / `0` warnings / `0` stale pages, `68` tests, live [GitHub Pages wiki graph](https://akatzmann.github.io/ai-sentinel/wiki/)).
+- Small, publicly inspectable walkthrough (`50+` commits, `6` archived changes, `5` checked wiki pages with `100%` OKF v0.2 provenance, `0` errors / `0` warnings / `0` stale pages, `68` tests, live [GitHub Pages wiki graph](https://akatzmann.github.io/ai-sentinel/wiki/)).
 - Reproduce the structural audit or retrieval benchmark on `ai-sentinel` or your own repository in one command:
   ```bash
   python3 .agents/skills/openwiki/scripts/wiki_scout.py check --json
@@ -212,7 +223,7 @@ Raw `rg` hit counts favor long overview/hub files over short decision records an
 | :--- | :--- |
 | **OpenSpec Lifecycle (6)** | [`opsx-explore`](.agents/skills/opsx-explore/SKILL.md), [`opsx-propose`](.agents/skills/opsx-propose/SKILL.md), [`opsx-apply`](.agents/skills/opsx-apply/SKILL.md), [`opsx-verify`](.agents/skills/opsx-verify/SKILL.md), [`opsx-archive`](.agents/skills/opsx-archive/SKILL.md), [`opsx-bulk-archive`](.agents/skills/opsx-bulk-archive/SKILL.md) |
 | **Superpowers Sandbox (5)** | [`superpowers-using-git-worktrees`](.agents/skills/superpowers-using-git-worktrees/SKILL.md), [`superpowers-writing-plans`](.agents/skills/superpowers-writing-plans/SKILL.md), [`superpowers-test-driven-development`](.agents/skills/superpowers-test-driven-development/SKILL.md), [`superpowers-subagent-driven-development`](.agents/skills/superpowers-subagent-driven-development/SKILL.md), [`superpowers-finishing-a-development-branch`](.agents/skills/superpowers-finishing-a-development-branch/SKILL.md) |
-| **Knowledge & Git Hygiene (3)** | [`openwiki`](.agents/skills/openwiki/SKILL.md) (+ [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py)), [`git-commit`](.agents/skills/git-commit/SKILL.md), [`git-release`](.agents/skills/git-release/SKILL.md) |
+| **Knowledge & Git Hygiene (3)** | [`openwiki`](.agents/skills/openwiki/SKILL.md) (+ [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py) / [`bench_retrieval.py`](.agents/skills/openwiki/scripts/bench_retrieval.py)), [`git-commit`](.agents/skills/git-commit/SKILL.md), [`git-release`](.agents/skills/git-release/SKILL.md) |
 
 </details>
 
