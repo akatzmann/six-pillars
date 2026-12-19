@@ -118,7 +118,7 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 
 ## Proof Points & Reproducibility
 
-**The short version:** Across `1,771` commits and `185` archived changes, the project wikis stayed **100% link-clean and up to date** (`0` broken links, `0` stale pages). When an agent searches for context, **a single `wiki_scout.py` call** hits the exact decision record or caveat **2.7x more often on Result #1** than `rg` - while also returning exact line ranges to read, live `git` freshness status, and linked pages to follow next.
+**The short version:** Across `1,771` commits and `185` archived changes, the project wikis stayed **100% link-clean and up to date** (`0` broken links, `0` stale pages). When an agent searches for context, one `~0.1-0.2 s` `wiki_scout.py` call surfaces the right decision record or caveat **2.7x more often as the top result** than `rg` (`90%` in the top 5), with zero vector DB or embeddings. Instead of chopped RAG fragments, the agent gets complete curated pages, line hints for long files, related pages to follow next, and an automatic check against `git` history to flag if linked source files have changed.
 
 *All figures below are measured with bundled stdlib [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py) and [`bench_retrieval.py`](.agents/skills/openwiki/scripts/bench_retrieval.py) (zero external dependencies).*
 
