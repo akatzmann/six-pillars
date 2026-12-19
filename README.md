@@ -15,7 +15,7 @@
 
 **Native compatibility:** Antigravity · Claude Code (`v2.1.277+`) · Cursor · Codex · GitHub Copilot · Zed · Aider
 
-**[Quick Start](#quick-start)** · **[Launch 6-Act Interactive Deck](https://akatzmann.github.io/six-pillars/)** · **[Under the Hood](#under-the-hood-two-plane-architecture)**
+**[Quick Start](#quick-start)** · **[Launch 6-Act Interactive Deck](https://akatzmann.github.io/six-pillars/)** · **[Proof Points](#proof-points--reproducibility)** · **[Under the Hood](#under-the-hood-two-plane-architecture)**
 
 </div>
 
@@ -118,7 +118,9 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 
 ## Proof Points & Reproducibility
 
-Measured with bundled stdlib [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py) and [`bench_retrieval.py`](.agents/skills/openwiki/scripts/bench_retrieval.py) (zero external dependencies):
+**The short version:** Across `1,771` commits and `185` archived changes, the project wikis stayed **100% link-clean and up to date** (`0` broken links, `0` stale pages). When an agent searches for context, **a single `wiki_scout.py` call** hits the exact decision record or caveat **2.7x more often on Result #1** than `rg` - while also returning exact line ranges to read, live `git` freshness status, and linked pages to follow next.
+
+*All figures below are measured with bundled stdlib [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py) and [`bench_retrieval.py`](.agents/skills/openwiki/scripts/bench_retrieval.py) (zero external dependencies).*
 
 ### 1. Real-World Scale Across 10 Active Repositories
 - **Flagship multi-user agent daemon** (internal): `810` commits, `94` archived OpenSpec changes, `45` content wiki pages (`27` ADRs, `12` caveats) -> **`0` errors, `0` broken links, `0` stale pages**.
@@ -135,7 +137,7 @@ Ground truth = specific `openwiki/adr/` and `openwiki/caveats/` pages git-commit
 | `rg -i -l` (OR, default file list) | 7% | 26% | 43% | × | × |
 | `rg -F` (literal phrase) | 0% | 0% | 0% | × | × |
 
-Raw `rg` hit counts favor long overview/hub files over short decision records and caveats. `wiki_scout.py` achieves **2.7x higher Top-1 precision** on ADRs and caveats with zero vector DB or embeddings (`84 ms` median cold CLI call, including live `git` staleness checks).
+Raw `rg` hit counts favor long overview/hub files over short decision records and caveats. `wiki_scout.py` achieves **2.7x higher Top-1 precision** on ADRs and caveats with zero vector DB or embeddings (`~84 ms` median across all 94 queries, `~212 ms` on `100+`-file wikis, including live `git` staleness checks).
 
 <details>
 <summary><strong>Full benchmark breakdown (All Pages, Pinpointing ADRs &amp; Caveats, Larger Wikis &gt;= 25p, MRR &amp; latency)</strong></summary>
