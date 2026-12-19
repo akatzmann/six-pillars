@@ -120,10 +120,10 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 
 Measured with bundled stdlib [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py) and [`bench_retrieval.py`](.agents/skills/openwiki/scripts/bench_retrieval.py) (zero external dependencies):
 
-### 1. Production Dogfood Scale (Private Repositories)
-- Flagship multi-user agent daemon (**`810` commits, `94` archived OpenSpec changes, `45` content wiki pages** incl. `27` ADRs and `12` caveats): **`0` structural errors, `0` broken links, `0` stale pages**.
-- Companion containerized stack (**`269` commits, `33` archived changes, `100%` OKF v0.2 provenance**): **`0` / `0` / `0`**.
-- Across `10` active Six-Pillar repositories (`1,771` commits, `185` archived spec changes, `119` project wiki pages): **`0` errors, `0` broken links, `0` stale pages**.
+### 1. Real-World Scale Across 10 Active Repositories
+- **Flagship multi-user agent daemon** (internal): `810` commits, `94` archived OpenSpec changes, `45` content wiki pages (`27` ADRs, `12` caveats) -> **`0` errors, `0` broken links, `0` stale pages**.
+- **Companion containerized stack** (internal): `269` commits, `33` archived changes, `100%` OKF v0.2 provenance -> **`0` / `0` / `0`**.
+- **Full 10-repo cohort** (internal + public [`ai-sentinel`](https://github.com/akatzmann/ai-sentinel)): `1,771` commits, `185` archived spec changes, `119` project wiki pages -> **`0` errors, `0` broken links, `0` stale pages**.
 
 ### 2. Pinpointing Specific ADRs & Caveats (`n = 68` Archived Changes Across 10 Repos)
 Ground truth = specific `openwiki/adr/` and `openwiki/caveats/` pages git-committed alongside each archived `proposal.md` (excluding multi-change bulk-archive commits and hub/overview pages; best per column in **bold**):
