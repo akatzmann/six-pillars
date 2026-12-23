@@ -52,6 +52,7 @@ For each step in the current subtask's micro-plan:
 ### 4. VERIFY GREEN — Watch It Pass
 - Run `cd "<WORKTREE_PATH>" && <test_command>` and confirm the new test passes.
 - Run the broader module test suite inside `<WORKTREE_PATH>` to confirm zero regressions.
+- **Diff-Scoped Native Branch Coverage (When Executable Oracle Exists):** Run the runtime's native branch coverage on the diff's changed lines (e.g., Python `sys.monitoring.events.BRANCH`, Jest `--coverage`, Node native coverage, `go test -cover`; no external mutator tools) and inspect unexecuted branches or guard paths before refactoring.
 - **Max-3 Auto-Fix / Retry Circuit Breaker:** If fixing a failing test or regression fails to turn green after **3 consecutive auto-fix/retry attempts**, **halt immediately** and escalate to `opsx-apply` / the user with the failing output and attempted fixes. Never loop indefinitely or mask failures behind `sleep`, arbitrary retries, or skipped assertions.
 
 ### 5. REFACTOR — Simplify Without Breaking

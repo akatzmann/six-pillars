@@ -3,8 +3,8 @@ name: superpowers-subagent-driven-development
 description: >-
   Execute a handed-over Beads (bd) dispatch unit (a topic with its subtask queue, or a
   standalone leaf task) end-to-end inside one isolated git worktree by coordinating worktree
-  creation, per-subtask micro-planning, TDD implementation, two-stage review (Spec/Ponytail
-  compliance + Code Quality), per-subtask git-commit persistence, and branch finishing.
+  creation, per-subtask micro-planning, TDD implementation, multi-stage review (Spec/Ponytail
+  compliance, Code Quality, and fresh-context adversarial sabotage), per-subtask git-commit persistence, and branch finishing.
   Use when opsx-apply dispatches a Bead topic or task for implementation.
 license: Apache-2.0
 author: akatzmann (https://github.com/akatzmann)
@@ -35,7 +35,7 @@ You may execute this pipeline either by launching an isolated `self` subagent (`
    ┌─ For each <SUBTASK_ID> in the queue (in order) ──────────────────┐
    │ 2. superpowers-writing-plans (Micro-Plan + Ponytail Gate)        │
    │ 3. superpowers-test-driven-development (Red → Green → Refactor)  │
-   │ 4. Two-Stage Review Gate (Spec/Subtask + Ponytail/Quality)       │
+   │ 4. Multi-Stage Review Gate (Spec + Ponytail + Sabotage)          │
    │ 5. git-commit Skill (PII/Secret/Path Check + [AI] [<SUBTASK_ID>]) │
    └──────────────────────────────────────────────────────────────────┘
         │
@@ -56,9 +56,9 @@ Follow **`superpowers-test-driven-development`** to implement the micro-plan via
 - **Strict Sandbox Rule:** Never create or modify `openspec/` or `.beads/` inside the worktree.
 - **Repository Containment Rule:** Never leave the repository boundary (unless particularly requested by the user); always use `.tmp/` (contained in `.gitignore`) as the parent directory when creating temporary directories or files.
 
-## Step 4: Two-Stage Self/Subagent Review Gate (per Subtask)
+## Step 4: Multi-Stage Self/Subagent Review Gate (per Subtask)
 
-Before committing each subtask, read any base-branch `REVIEW.md` rubrics (from `HEAD` or `main` if present in the repo, e.g., `git show HEAD:REVIEW.md` or `git show main:REVIEW.md`) so review standards cannot be weakened by the diff itself, then audit `git diff` against two gates:
+Before committing each subtask, read any base-branch `REVIEW.md` rubrics (from `HEAD` or `main` if present in the repo, e.g., `git show HEAD:REVIEW.md` or `git show main:REVIEW.md`) so review standards cannot be weakened by the diff itself, then audit `git diff` against three gates:
 
 ### Stage A — Spec, Rubric & Acceptance Criteria Compliance
 - Does the implementation satisfy every acceptance check of `<SUBTASK_ID>` and the relevant OpenSpec delta scenarios?
@@ -69,6 +69,12 @@ Before committing each subtask, read any base-branch `REVIEW.md` rubrics (from `
 - Walk the **Ponytail 7-Step Ladder**: Is there any unnecessary abstraction, unrequested feature, or avoidable dependency in the diff? If so, simplify it now.
 - Are trust-boundary validations, error handling, and security checks present and tested without hiding flakiness behind `sleep`, arbitrary retries, or skipped assertions?
 - Does all code and test execution stay strictly within the repository boundary (using `.tmp/` for any temporary directories rather than system `/tmp` or external paths)?
+
+### Stage C — Batched Adversarial Sabotage (Fresh-Context, Oracle-Driven)
+Whenever the subtask diff has an executable test oracle (skip pure prose/config/assets without a behavioral oracle; for `SKILL.md`/`AGENTS.md` control rules, use historical rule ablation rather than per-edit unit sabotage), run a **fresh-context** blind sabotage pass (never self-graded in the implementing context):
+- **Blind Failure-Mode Saturation:** Inspect the production diff **before** reading the test files and list 1 concrete, plausible, non-equivalent sabotage per distinct behavioral change or seam (formulas, thresholds/guards, state transitions, parser/cache/serialization seams, cross-module handoffs), ordered highest-risk first until no plausible untested failure mode remains (no fixed mutant count or arbitrary wall-clock cutoff).
+- **1-Turn Batched Execution & Clean Rollback:** Execute the prioritized list in one batched loop against isolated `.tmp/` copies (or cleanly reverted worktree edits) using the targeted fast test command first, verifying a canary failure kills the suite and `git diff` is cleanly restored afterward so no sabotage can ever be committed.
+- **Adaptive Fail-Fast:** If initial high-risk probes survive (exposing rubber-stamp tests), stop early, tag surviving seams `[Important]` (blocking commit), harden the tests in TDD, and re-verify before probing further.
 
 ### Review Finding Triage & Repair Pass (Max 3 Rounds)
 - Categorize every review finding with an explicit tag:
