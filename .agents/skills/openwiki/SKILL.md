@@ -169,13 +169,7 @@ Use whenever syncing new project knowledge, updating system architecture, or res
    - For ad-hoc `/openwiki:update`: Inspect modified repository files, notes, datasets, git logs (`git status`, `git log -n 5 --stat`), and `python3 .agents/skills/openwiki/scripts/wiki_scout.py overview --root openwiki --stale-only` to catch pages whose `sources:` drifted.
    - For lifecycle handoff (`opsx-archive` / `opsx-bulk-archive`): Receive the completed change context, delta specs, design rationale, and any discovered ADRs/caveats from the archiving skill.
 2. **Step 2: Multi-Archetype Content & Provenance Synthesis**
-   - Apply the rigorous **Multi-Archetype Quality Contract** (Section 1) and **Archetype-Specific OKF v0.2 §5 Provenance Schema** (Section 2):
-     - *Caveats (`caveats/`, Archetype A1):* Include `status`, `verified: {by, at}`, `stale_after`, `sources`, and `applies_to` (no `epistemic:`).
-     - *Architecture, Runbooks & Quickstart (Archetype A2):* Include deterministic `status: "stable"`, `verified: {by, at}`, and `sources` (no `epistemic:`).
-     - *ADRs (`adr/`, Archetype A3):* Include normative `status: "draft" | "stable" | "deprecated"`, `verified: {by, at}`, and optional `superseded_by` when `deprecated` (no `epistemic:`).
-     - *Research/Domain Notes (Archetype B):* Include `status`, `verified: {by, at}`, `sources`, plus optional `epistemic: {p, obs, exceptions}` when tracking empirical/uncertain claims.
-     - *Venture/Product Theses (Archetype C):* Include `status`, `verified: {by, at}`, `stale_after`, plus optional `epistemic: {p, obs, exceptions}` for falsifiable strategic bets.
-   - Ensure all concept pages use double-quoted scalars (`type`, `title`, `description`) and explicit UTC ISO-8601 `Z` timestamps.
+   - Apply the **Multi-Archetype Quality Contract** (Section 1) and **Archetype-Specific OKF v0.2 §5 Provenance Schema** (Section 2: deterministic dated provenance with no `epistemic:` on A1/A2/A3; optional `epistemic:` on B/C; double-quoted `type`/`title`/`description`; explicit UTC ISO-8601 `Z` timestamps).
 3. **Step 3: Capture Institutional Engineering Memory**
    - Record significant architectural or dependency decisions under `openwiki/adr/ADR-NNNN-<slug>.md`.
    - Record non-obvious gotchas, platform quirks, or invariants under `openwiki/caveats/<slug>.md`.

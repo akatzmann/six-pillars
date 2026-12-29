@@ -95,16 +95,3 @@ Automates the process of publishing a GitHub release for the repository using th
   ```bash
   git ls-remote --tags origin refs/tags/<version>
   ```
-
-## Usage Examples
-
-```bash
-# Create a release, auto-suggesting the version and generating notes
-git-release
-
-# Create a specific version with a custom title
-git-release --version v1.3.0 --title "v1.3.0: High Performance Routing"
-
-# Create a draft pre-release
-git-release --prerelease --draft
-```
