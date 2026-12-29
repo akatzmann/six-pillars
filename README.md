@@ -131,7 +131,7 @@ Your day-to-day workflow stays identical to standard OpenSpec SDD (`explore -> p
 
 **The short version:** Across `1,771` commits and `185` archived changes, the project wikis stayed **100% link-clean and up to date** (`0` broken links, `0` stale pages). When an agent searches for context, one `~0.1-0.2 s` `wiki_scout.py` call surfaces the right decision record or caveat **2.7x more often as the top result** than `rg` (`90%` in the top 5), with zero vector DB or embeddings. Instead of chopped RAG fragments, the agent gets complete curated pages, line hints for long files, related pages to follow next, and an automatic check against `git` history to flag if linked source files have changed.
 
-*All figures below are measured with bundled stdlib [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py) and [`bench_retrieval.py`](.agents/skills/openwiki/scripts/bench_retrieval.py) (zero external dependencies).*
+*All figures below are measured with bundled stdlib [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py) and [`bench_retrieval.py`](https://github.com/akatzmann/ai-sentinel/blob/main/.agents/skills/openwiki/scripts/bench_retrieval.py) (zero external dependencies; benchmark script lives in `akatzmann/ai-sentinel` to keep this template lean).*
 
 ### 1. Real-World Scale Across 10 Active Repositories
 - **Flagship multi-user agent daemon** (internal): `810` commits, `94` archived OpenSpec changes, `45` content wiki pages (`27` ADRs, `12` caveats) -> **`0` errors, `0` broken links, `0` stale pages**.
@@ -180,13 +180,13 @@ Raw `rg` hit counts favor long overview/hub files over short decision records an
 | `rg -i -l` (OR, default file list) | 0.02 | 0.08 | 0.16 | 0.12 | 8.1 ms (`7.1-9.2 ms`) |
 | `rg -F` (literal phrase) | 0.00 | 0.00 | 0.00 | 0.00 | **7.5 ms** (`6.6-8.3 ms`) |
 
-*`P5-P95` cold CLI latency for `wiki_scout.py search`: `61.1-240.8 ms` across all 94 queries (`73.2-243.8 ms` on `100+`-file multi-vault wikis including live `git` staleness checks). Measured with [`bench_retrieval.py`](.agents/skills/openwiki/scripts/bench_retrieval.py).*
+*`P5-P95` cold CLI latency for `wiki_scout.py search`: `61.1-240.8 ms` across all 94 queries (`73.2-243.8 ms` on `100+`-file multi-vault wikis including live `git` staleness checks). Measured with [`bench_retrieval.py`](https://github.com/akatzmann/ai-sentinel/blob/main/.agents/skills/openwiki/scripts/bench_retrieval.py).*
 
 </details>
 
 ### 3. Public 2-Minute Reference (`akatzmann/ai-sentinel`)
 - Small, publicly inspectable walkthrough (`50+` commits, `6` archived changes, `5` checked wiki pages with `100%` OKF v0.2 provenance, `0` errors / `0` warnings / `0` stale pages, `68` tests, live [GitHub Pages wiki graph](https://akatzmann.github.io/ai-sentinel/wiki/)).
-- Reproduce the structural audit or retrieval benchmark on `ai-sentinel` or your own repository in one command:
+- Reproduce the structural audit or retrieval benchmark inside `akatzmann/ai-sentinel` in one command:
   ```bash
   python3 .agents/skills/openwiki/scripts/wiki_scout.py check --json
   python3 .agents/skills/openwiki/scripts/bench_retrieval.py
@@ -213,7 +213,7 @@ Raw `rg` hit counts favor long overview/hub files over short decision records an
 ├── openwiki/                 # OKF v0.2 wiki charter (INSTRUCTIONS.md)
 └── .agents/
     ├── rules/AGENTS.md       # Symlink -> ../../AGENTS.md
-    └── skills/               # 14 Agent Skills + stdlib wiki_scout.py & bench_retrieval.py
+    └── skills/               # 14 Agent Skills + stdlib wiki_scout.py (overview, search, neighbors, check)
 ```
 
 <details>
@@ -223,7 +223,7 @@ Raw `rg` hit counts favor long overview/hub files over short decision records an
 | :--- | :--- |
 | **OpenSpec Lifecycle (6)** | [`opsx-explore`](.agents/skills/opsx-explore/SKILL.md), [`opsx-propose`](.agents/skills/opsx-propose/SKILL.md), [`opsx-apply`](.agents/skills/opsx-apply/SKILL.md), [`opsx-verify`](.agents/skills/opsx-verify/SKILL.md), [`opsx-archive`](.agents/skills/opsx-archive/SKILL.md), [`opsx-bulk-archive`](.agents/skills/opsx-bulk-archive/SKILL.md) |
 | **Superpowers Sandbox (5)** | [`superpowers-using-git-worktrees`](.agents/skills/superpowers-using-git-worktrees/SKILL.md), [`superpowers-writing-plans`](.agents/skills/superpowers-writing-plans/SKILL.md), [`superpowers-test-driven-development`](.agents/skills/superpowers-test-driven-development/SKILL.md), [`superpowers-subagent-driven-development`](.agents/skills/superpowers-subagent-driven-development/SKILL.md), [`superpowers-finishing-a-development-branch`](.agents/skills/superpowers-finishing-a-development-branch/SKILL.md) |
-| **Knowledge & Git Hygiene (3)** | [`openwiki`](.agents/skills/openwiki/SKILL.md) (+ [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py) / [`bench_retrieval.py`](.agents/skills/openwiki/scripts/bench_retrieval.py)), [`git-commit`](.agents/skills/git-commit/SKILL.md), [`git-release`](.agents/skills/git-release/SKILL.md) |
+| **Knowledge & Git Hygiene (3)** | [`openwiki`](.agents/skills/openwiki/SKILL.md) (+ [`wiki_scout.py`](.agents/skills/openwiki/scripts/wiki_scout.py)), [`git-commit`](.agents/skills/git-commit/SKILL.md), [`git-release`](.agents/skills/git-release/SKILL.md) |
 
 </details>
 
